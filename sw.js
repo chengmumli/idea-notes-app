@@ -1,5 +1,5 @@
 // pages: network first (so updates show on the next open), cache when offline; other files: cache first, refreshed in the background
-const C = 'idea-notes-v6';
+const C = 'idea-notes-v7';
 const FILES = ['./', './index.html', './manifest.webmanifest', './jszip.min.js', './icon-180.png', './icon-192.png', './icon-512.png',
   './meyy/', './meyy/index.html', './meyy/manifest.webmanifest', './meyy/icon-180.png', './meyy/icon-192.png', './meyy/icon-512.png'];
 self.addEventListener('install', (e) => {

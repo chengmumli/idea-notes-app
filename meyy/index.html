@@ -936,12 +936,44 @@ function renderSaved() {
 }
 $('tabWrite').addEventListener('click', () => setTab('write'));
 $('tabSaved').addEventListener('click', () => setTab('saved'));
-$('sumBtn').addEventListener('click', () => sendOut(false));
+
+/* ---------- send picker: choose #tags or send everything ---------- */
+const SEND = { tags: [], all: true, resend: false };
+function openSendPicker() {
+  if (!S.notes.length) { toast('ยังไม่มีโน้ตให้ส่ง'); return; }
+  openSheet((s) => {
+    const body = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
+    s.append(head('ส่งให้หม่ำ'), body);
+    const draw = () => {
+      const tags = allTags(); SEND.tags = SEND.tags.filter((t) => tags.includes(t));
+      if (!SEND.tags.length) SEND.all = true;
+      const pool = SEND.resend ? S.notes : S.notes.filter((n) => !n.sentAt);
+      const list = SEND.all ? pool : pool.filter((n) => (n.tags || []).some((t) => SEND.tags.includes(t)));
+      const countOf = (t) => pool.filter((n) => (n.tags || []).includes(t)).length;
+      body.replaceChildren(
+        h('div', { class: 'label' }, 'เลือกเรื่องที่จะส่ง'),
+        h('div', { class: 'chips' },
+          h('button', { class: 'chip', 'aria-pressed': String(SEND.all), onclick: () => { SEND.all = true; SEND.tags = []; draw(); } }, `ส่งทั้งหมด (${pool.length})`),
+          tags.map((t) => h('button', { class: 'chip', 'aria-pressed': String(!SEND.all && SEND.tags.includes(t)), onclick: () => {
+            if (SEND.all) { SEND.all = false; SEND.tags = [t]; } else SEND.tags = SEND.tags.includes(t) ? SEND.tags.filter((x) => x !== t) : [...SEND.tags, t];
+            draw(); } }, `${t} (${countOf(t)})`))),
+        tags.length ? '' : h('div', { class: 'count' }, 'ยังไม่มี #แท็ก จะส่งทุกโน้ต'),
+        h('label', { class: 'row', style: 'gap:10px;min-height:44px;font-size:15px' },
+          h('input', { type: 'checkbox', id: 'resend', style: 'width:22px;height:22px;accent-color:var(--accent)', checked: SEND.resend, onchange: (e) => { SEND.resend = e.target.checked; draw(); } }),
+          'รวมโน้ตที่ส่งไปแล้วด้วย'),
+        h('div', { class: 'count' }, list.length ? `จะส่ง ${list.length} โน้ต` : 'ไม่มีโน้ตที่ยังไม่ได้ส่งในเรื่องนี้'),
+        h('button', { class: 'btn btn-dark', style: 'height:56px;border-radius:28px;font-size:17px;font-family:var(--cute)', disabled: !list.length,
+          onclick: () => { closeSheet(); SEND.all = true; SEND.tags = []; SEND.resend = false; sendOut(false, list); } }, list.length ? `ส่ง ${list.length} โน้ตให้หม่ำ` : 'ส่ง'));
+    };
+    draw();
+  });
+}
+$('sumBtn').addEventListener('click', openSendPicker);
 $('menuBtn').addEventListener('click', openMenu);
 $('restoreInput').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) restore(f); });
 
-async function sendOut(all) {
-  const list = all ? S.notes : S.notes.filter((n) => !n.sentAt);
+async function sendOut(all, picked) {
+  const list = picked || (all ? S.notes : S.notes.filter((n) => !n.sentAt));
   if (!list.length) { toast(S.notes.length ? 'ส่งครบแล้ว ยังไม่มีโน้ตใหม่' : 'ยังไม่มีโน้ตให้ส่ง'); return; }
   const dl = saver;
   if (!dl || !window.JSZip) { toast('ส่งไฟล์จากหน้านี้ไม่ได้ ลองเปิดลิงก์ในแอป Claude หรือเบราว์เซอร์อื่น'); return; }
@@ -1031,7 +1063,7 @@ const saver = {
 if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {}); });
 
 /* ---------- version check: show a bar when a new version is out, and what changed after updating ---------- */
-const APP_VERSION = 6;
+const APP_VERSION = 7;
 const VER_URL = '../version.json';
 function updBar(kids) {
   const old = document.getElementById('updBar'); if (old) old.remove();
