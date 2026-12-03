@@ -1,5 +1,5 @@
 // offline app shell: serve from cache, refresh in the background
-const C = 'idea-notes-v1';
+const C = 'idea-notes-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './jszip.min.js', './icon-180.png', './icon-192.png', './icon-512.png',
   './meyy/', './meyy/index.html', './meyy/manifest.webmanifest', './meyy/icon-180.png', './meyy/icon-192.png', './meyy/icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(C).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });

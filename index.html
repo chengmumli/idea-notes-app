@@ -209,7 +209,7 @@ h1{margin:0;font-size:24px;font-weight:600;text-wrap:balance}
   </button>
 </div>
 
-<input type="file" id="restoreInput" accept=".zip,application/zip" hidden>
+<input type="file" id="restoreInput" accept=".zip,.json,application/zip,application/json" hidden>
 <div id="layer"></div>
 
 <script src="jszip.min.js"></script>
@@ -793,7 +793,7 @@ function openMenu() {
   openSheet((s) => {
     s.append(head('เมนู'),
       menuItem('backup', 'สำรองโน้ตทั้งหมด', `ได้ไฟล์ .zip เก็บไว้ (${S.notes.length} โน้ต)`, backup),
-      menuItem('restore', 'นำเข้าโน้ตจากเหมย / กู้คืน', 'เลือกไฟล์ .zip ที่เหมยส่งมา หรือไฟล์สำรอง โน้ตซ้ำจะถูกข้าม', () => $('restoreInput').click()),
+      menuItem('restore', 'นำเข้าโน้ตจากเหมย / กู้คืน', 'เลือกไฟล์ .zip หรือ .json ที่เหมยส่งมา หรือไฟล์สำรอง โน้ตซ้ำจะถูกข้าม', () => $('restoreInput').click()),
       menuItem('home', 'เพิ่มไว้หน้าจอโฮม', 'เปิดได้เหมือนแอป', homeHelp),
       h('div', { class: 'status', style: 'padding:4px 2px' }, S.mode === 'cloud' ? 'โน้ตเก็บในบัญชี Claude ของคุณ คนอื่นมองไม่เห็น' : 'โน้ตเก็บในเครื่องนี้ ถ้าล้างข้อมูลเบราว์เซอร์จะหาย ควรสำรองไว้'));
   });
@@ -831,28 +831,40 @@ async function backup() {
 }
 async function restore(file) {
   closeSheet();
-  if (!window.JSZip) { toast('เปิดไฟล์ไม่ได้ตอนนี้'); return; }
+  const isJson = /\.json$/i.test(file.name || '') || /json/.test(file.type || '');
+  if (!isJson && !window.JSZip) { toast('เปิดไฟล์ไม่ได้ตอนนี้'); return; }
   try {
-    const zip = await JSZip.loadAsync(file);
-    const j = JSON.parse(await zip.file('notes.json').async('string'));
-    if (!j || !Array.isArray(j.notes)) throw new Error('bad');
-    const have = new Set(S.notes.map((n) => n.id)); let added = 0;
+    let zip = null, j;
+    if (isJson) j = JSON.parse(await file.text());
+    else { zip = await JSZip.loadAsync(file); const f = zip.file('notes.json') || zip.file(/(^|\/)notes\.json$/)[0]; j = JSON.parse(await f.async('string')); }
+    const list = Array.isArray(j) ? j : j && Array.isArray(j.notes) ? j.notes : null;
+    if (!list) throw new Error('bad');
+    const have = new Set(S.notes.map((n) => n.id)); let added = 0, noImg = 0;
+    const when = (v) => typeof v === 'number' ? v : (Date.parse(v) || 0);
     toast('กำลังกู้คืน…');
-    for (const raw of j.notes) {
-      if (!raw || !raw.id || have.has(raw.id)) continue;
+    for (const raw of list) {
+      if (!raw || typeof raw !== 'object') continue;
+      const text = String(raw.text ?? raw.content ?? raw.note ?? '');
+      const createdAt = when(raw.createdAt) || Date.now();
+      const id = String(raw.id || ('j' + createdAt.toString(36) + '-' + [...text].reduce((a, c) => (a * 31 + c.codePointAt(0)) >>> 0, 7).toString(36)));
+      if (have.has(id)) continue;
       const images = [];
       for (const im of raw.images || []) {
-        if (!im.file || !zip.file(im.file)) continue;
-        const blob = await zip.file(im.file).async('blob');
-        images.push({ ...(await storeImage(new Blob([blob], { type: 'image/jpeg' }))), desc: String(im.desc || '') });
+        try {
+          let blob = null;
+          if (zip && im.file) { const f = zip.file(im.file) || zip.file(new RegExp('(^|/)' + im.file.split('/').pop().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'))[0]; if (f) blob = await f.async('blob'); }
+          else if (typeof im.data === 'string' && im.data.startsWith('data:image/')) blob = await (await fetch(im.data)).blob();
+          if (!blob) { noImg++; continue; }
+          images.push({ ...(await storeImage(new Blob([blob], { type: 'image/jpeg' }))), desc: String(im.desc || '') });
+        } catch { noImg++; }
       }
-      const text = String(raw.text || '');
-      await putNote({ id: String(raw.id), text, tags: tagsOf(text), links: (raw.links || []).filter((u) => typeof u === 'string' && isUrl(u)), images,
-        createdAt: Number(raw.createdAt) || Date.now(), updatedAt: Number(raw.updatedAt) || Date.now(), summarizedAt: Number(raw.summarizedAt) || 0 });
-      added++;
+      await putNote({ id, text, tags: tagsOf(text), links: (raw.links || []).filter((u) => typeof u === 'string' && isUrl(u)), images,
+        createdAt, updatedAt: when(raw.updatedAt) || createdAt, summarizedAt: when(raw.summarizedAt) || 0 });
+      have.add(id); added++;
     }
-    toast(added ? (j.from === 'partner' ? `นำเข้าโน้ตจากเหมย ${added} โน้ตแล้ว` : `กู้คืน ${added} โน้ตแล้ว`) : 'ไม่มีโน้ตใหม่ในไฟล์นี้');
-  } catch { toast('ไฟล์นี้ไม่ใช่ไฟล์สำรองของแอปนี้'); }
+    const who = j && j.from === 'partner' ? `นำเข้าโน้ตจากเหมย ${added} โน้ตแล้ว` : `กู้คืน ${added} โน้ตแล้ว`;
+    toast(added ? who + (noImg ? ` (รูป ${noImg} รูปไม่ได้อยู่ในไฟล์ ใช้ไฟล์ .zip จะได้รูปด้วย)` : '') : 'ไม่มีโน้ตใหม่ในไฟล์นี้');
+  } catch { toast('อ่านไฟล์นี้ไม่ได้ ใช้ไฟล์ .zip หรือ .json ที่สำรองจากแอปนี้'); }
 }
 
 /* ---------- toast ---------- */
