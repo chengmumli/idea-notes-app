@@ -156,6 +156,32 @@ h1{margin:0;font-size:24px;font-weight:600;text-wrap:balance}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 img,svg,a{-webkit-user-drag:none;-webkit-touch-callout:none}
 input,textarea,.preview{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+/* tabs + saved (read-back) view */
+.tabs{display:flex;gap:4px;background:var(--soft);border-radius:14px;padding:4px}
+.tab{flex:1;height:40px;border:0;border-radius:11px;background:transparent;color:var(--muted);font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px}
+.tab[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.tab-count{font-size:12px;font-weight:500;color:var(--faint);font-variant-numeric:tabular-nums}
+.topics{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.topic{display:flex;flex-direction:column;gap:6px;min-width:0;text-align:left;background:var(--surface);border:0;border-radius:16px;padding:14px;color:var(--ink)}
+.topic.wide{grid-column:1/-1}
+.topic-name{font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topic-meta{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+.topic-peek{font-size:13px;color:var(--muted);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.topic-thumbs{display:flex;gap:4px}
+.topic-thumbs img{width:36px;height:36px;border-radius:8px;object-fit:cover;background:var(--soft)}
+.section-label{font-size:13px;font-weight:600;color:var(--muted);padding-top:4px}
+.read-head{display:flex;align-items:center;gap:4px}
+.read-head h2{margin:0;font-size:22px;font-weight:600;overflow-wrap:anywhere}
+.read-sub{font-size:13px;color:var(--faint);padding-left:44px;margin-top:-6px}
+.reader{background:var(--surface);border-radius:16px;padding:4px 16px}
+.read-day{font-size:13px;font-weight:600;color:var(--accent-text);padding:14px 0 2px}
+.read-note{padding:12px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.read-note:last-child{border-bottom:0}
+.read-note .text{margin:0;font-size:16px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.read-note .text a{color:var(--accent-text)}
+.read-img{margin:0;display:flex;flex-direction:column;gap:4px}
+.read-img img{width:100%;max-height:360px;object-fit:cover;border-radius:12px;background:var(--soft)}
+.read-img figcaption{font-size:13px;color:var(--muted)}
 .sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 </style>
 
@@ -172,6 +198,12 @@ input,textarea,.preview{-webkit-user-select:text;user-select:text;-webkit-touch-
     </button>
   </div>
 
+  <div class="tabs" role="group" aria-label="มุมมอง">
+    <button class="tab" id="tabWrite" aria-pressed="true">จดโน้ต</button>
+    <button class="tab" id="tabSaved" aria-pressed="false">บันทึกแล้ว <span class="tab-count" id="savedCount"></span></button>
+  </div>
+
+  <div id="writeView" style="display:contents">
   <div class="composer" id="composer">
     <div class="edit-label" id="editLabel" hidden>กำลังแก้ไขโน้ต</div>
     <label for="noteText" class="sr">จดไอเดีย</label>
@@ -209,12 +241,14 @@ input,textarea,.preview{-webkit-user-select:text;user-select:text;-webkit-touch-
 
   <div id="list" aria-live="polite"></div>
   <div class="hint" id="hint" hidden>กดค้างที่โน้ตเพื่อแก้ไขหรือลบ</div>
+  </div>
+  <div id="savedView" hidden></div>
 </div>
 
 <div class="bottom">
   <button class="btn btn-dark" id="sumBtn">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
-    สรุป
+    <span id="sumLabel">สรุป</span>
   </button>
 </div>
 
@@ -487,6 +521,7 @@ function bindLongPress(el, fn) {
   el.addEventListener('contextmenu', (e) => { if (e.target.closest('input,a')) return; e.preventDefault(); stop(); fn(); });
 }
 function render() {
+  if (typeof renderSaved === 'function') renderSaved();
   const list = $('list'); list.replaceChildren();
   if (S.mode === 'loading') return;
   if (!S.notes.length) {
@@ -901,7 +936,80 @@ $('linkAdd').addEventListener('click', addLink);
 $('linkInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addLink(); } });
 $('saveBtn').addEventListener('click', saveNote);
 $('cancelEdit').addEventListener('click', resetComposer);
-$('sumBtn').addEventListener('click', () => { if (!S.notes.length) { toast('ยังไม่มีโน้ตให้สรุป'); return; } openSummarize(); });
+
+/* ---------- saved view: topics overview, then read one topic ---------- */
+const V = { tab: 'write', topic: null };
+const NO_TAG = '__none__', ALL = '__all__';
+const thDate = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short' });
+const shortDate = (t) => thDate.format(new Date(t));
+function topicNotes(key) {
+  if (key === ALL) return S.notes;
+  if (key === NO_TAG) return S.notes.filter((n) => !(n.tags || []).length);
+  return S.notes.filter((n) => (n.tags || []).includes(key));
+}
+const topicName = (key) => key === ALL ? 'ทั้งหมด' : key === NO_TAG ? 'ไม่มีแท็ก' : key;
+function setTab(tab) {
+  V.tab = tab; if (tab === 'write') V.topic = null;
+  $('tabWrite').setAttribute('aria-pressed', String(tab === 'write'));
+  $('tabSaved').setAttribute('aria-pressed', String(tab === 'saved'));
+  $('writeView').style.display = tab === 'write' ? 'contents' : 'none';
+  $('savedView').hidden = tab !== 'saved';
+  renderSaved(); window.scrollTo({ top: 0 });
+}
+function topicCard(key, wide) {
+  const notes = topicNotes(key); if (!notes.length) return null;
+  const latest = notes[0], oldest = notes[notes.length - 1];
+  const imgs = notes.flatMap((n) => n.images || []).slice(0, 4);
+  const range = ymd(latest.createdAt) === ymd(oldest.createdAt) ? shortDate(latest.createdAt) : `${shortDate(oldest.createdAt)} – ${shortDate(latest.createdAt)}`;
+  const peek = (latest.text || '').replace(TAG_RE, '').replace(/\s+/g, ' ').trim() || (latest.images?.length ? 'โน้ตรูป' : 'โน้ตลิงก์');
+  return h('button', { class: 'topic' + (wide ? ' wide' : ''), onclick: () => { V.topic = key; renderSaved(); window.scrollTo({ top: 0 }); } },
+    h('span', { class: 'topic-name' }, topicName(key)),
+    h('span', { class: 'topic-meta' }, `${notes.length} โน้ต · ${range}`),
+    h('span', { class: 'topic-peek' }, peek),
+    imgs.length ? h('span', { class: 'topic-thumbs' }, imgs.map((im) => h('img', { src: imgSrc(im), alt: '', loading: 'lazy' }))) : null);
+}
+function readNote(n) {
+  const box = h('div', { class: 'read-note' });
+  const meta = h('div', { class: 'meta' }, h('span', { class: 'time' }, hm(n.createdAt)));
+  for (const t of n.tags || []) meta.append(h('span', { class: tagClass(t) }, t));
+  if (n.summarizedAt) meta.append(h('span', { class: 'done' }, svg('check'), 'สรุปแล้ว'));
+  box.append(meta);
+  if (n.text) { const p = linkifiedText(n.text.replace(TAG_RE, '').replace(/[ \t]+$/gm, '').trim()); if (p.textContent) box.append(p); }
+  for (const im of n.images || []) box.append(h('figure', { class: 'read-img' }, h('img', { src: imgSrc(im), alt: im.desc || 'รูป', loading: 'lazy' }), im.desc ? h('figcaption', null, im.desc) : null));
+  for (const u of n.links || []) box.append(h('a', { class: 'link-chip', href: u, target: '_blank', rel: 'noopener' }, svg('link'), h('span', null, u)));
+  bindLongPress(box, () => noteActions(n));
+  return box;
+}
+function renderSaved() {
+  $('savedCount').textContent = S.notes.length ? String(S.notes.length) : '';
+  $('sumLabel').textContent = V.tab === 'saved' && V.topic && V.topic !== ALL && V.topic !== NO_TAG ? 'สรุป ' + V.topic : 'สรุป';
+  if (V.tab !== 'saved') return;
+  const box = $('savedView'); box.replaceChildren();
+  box.style.cssText = 'display:flex;flex-direction:column;gap:12px';
+  if (!S.notes.length) { box.append(h('div', { class: 'empty' }, h('b', null, 'ยังไม่มีโน้ต'), h('span', null, 'จดโน้ตในแท็บ “จดโน้ต” แล้วจะมาอยู่ที่นี่ แยกตามหัวข้อ #แท็ก'))); return; }
+  if (V.topic && !topicNotes(V.topic).length) V.topic = null;
+  if (!V.topic) {
+    const tags = allTags();
+    box.append(h('div', { class: 'topics' }, topicCard(ALL, true)));
+    if (tags.length) box.append(h('div', { class: 'section-label' }, 'หัวข้อ'), h('div', { class: 'topics' }, tags.map((t) => topicCard(t))));
+    const none = topicCard(NO_TAG, true); if (none) box.append(h('div', { class: 'topics' }, none));
+    return;
+  }
+  const notes = topicNotes(V.topic); const latest = notes[0], oldest = notes[notes.length - 1];
+  box.append(
+    h('div', { class: 'read-head' }, h('button', { class: 'icon-btn', style: 'background:transparent;margin-left:-12px', 'aria-label': 'กลับไปหน้าหัวข้อ', onclick: () => { V.topic = null; renderSaved(); } }, svg('back')), h('h2', null, topicName(V.topic))),
+    h('div', { class: 'read-sub' }, `${notes.length} โน้ต · ${shortDate(oldest.createdAt)} – ${shortDate(latest.createdAt)}`));
+  const reader = h('div', { class: 'reader' }); let day = '';
+  for (const n of notes) {
+    const k = ymd(n.createdAt);
+    if (k !== day) { day = k; reader.append(h('div', { class: 'read-day' }, dayLabel(k))); }
+    reader.append(readNote(n));
+  }
+  box.append(reader);
+}
+$('tabWrite').addEventListener('click', () => setTab('write'));
+$('tabSaved').addEventListener('click', () => setTab('saved'));
+$('sumBtn').addEventListener('click', () => { if (!S.notes.length) { toast('ยังไม่มีโน้ตให้สรุป'); return; } if (V.tab === 'saved' && V.topic && V.topic !== ALL && V.topic !== NO_TAG) SUM.tag = V.topic; openSummarize(); });
 $('menuBtn').addEventListener('click', openMenu);
 $('restoreInput').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) restore(f); });
 
