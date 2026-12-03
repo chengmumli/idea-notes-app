@@ -1,0 +1,940 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ไอเดียของฉัน</title>
+<meta name="theme-color" content="#F7F5F0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ไอเดีย">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-size:14px}img{max-width:100%}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow phone column; composer on top, notes by day, summarize bar pinned to the bottom. */
+:root{
+  --bg:#F7F5F0; --surface:#FFFFFF; --soft:#F1EFE9; --line:#E2DED4; --line-strong:#CFCBC1;
+  --ink:#1F2328; --muted:#5C5C57; --faint:#6B6B66;
+  --accent:#2F6F5E; --accent-ink:#FFFFFF; --accent-soft:#E4EFEA; --accent-text:#24584A;
+  --warm-soft:#F3E8DC; --warm-text:#7A4A1F; --blue-soft:#E3EAF5; --blue-text:#28487A;
+  --dark:#1F2328; --dark-ink:#FFFFFF; --danger:#B42318; --scrim:rgba(20,22,20,.45);
+  --font:'IBM Plex Sans Thai',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'IBM Plex Mono','IBM Plex Sans Thai',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#151715; --surface:#1F221F; --soft:#2A2E2A; --line:#343833; --line-strong:#4A4F49;
+  --ink:#ECEBE6; --muted:#B0AFA8; --faint:#A3A29B;
+  --accent:#6CC2A6; --accent-ink:#0E1A16; --accent-soft:#1E3A31; --accent-text:#9FDCC7;
+  --warm-soft:#3A2C1E; --warm-text:#F0C9A0; --blue-soft:#1F2B3D; --blue-text:#B5CBEE;
+  --dark:#ECEBE6; --dark-ink:#151715; --danger:#FF8A7A; --scrim:rgba(0,0,0,.6); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#151715; --surface:#1F221F; --soft:#2A2E2A; --line:#343833; --line-strong:#4A4F49;
+  --ink:#ECEBE6; --muted:#B0AFA8; --faint:#A3A29B;
+  --accent:#6CC2A6; --accent-ink:#0E1A16; --accent-soft:#1E3A31; --accent-text:#9FDCC7;
+  --warm-soft:#3A2C1E; --warm-text:#F0C9A0; --blue-soft:#1F2B3D; --blue-text:#B5CBEE;
+  --dark:#ECEBE6; --dark-ink:#151715; --danger:#FF8A7A; --scrim:rgba(0,0,0,.6); color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+/* app feel: no zoom, no edge bounce, no sideways drift */
+html,body{overscroll-behavior:none;overflow-x:hidden;max-width:100%;touch-action:pan-y}
+html{-webkit-tap-highlight-color:transparent}
+button,a,.card,.chip{touch-action:manipulation}
+input,textarea{font-size:16px!important}
+.sheet,.preview{overscroll-behavior:contain}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 120px;display:flex;flex-direction:column;gap:12px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{margin:0;font-size:24px;font-weight:600;text-wrap:balance}
+.icon-btn{width:44px;height:44px;border:0;border-radius:12px;background:var(--soft);color:var(--muted);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.icon-btn svg{width:22px;height:22px}
+.status{font-size:12px;color:var(--faint)}
+
+/* composer */
+.composer{background:var(--surface);border:1.5px solid var(--accent);border-radius:16px;padding:12px 12px 10px;display:flex;flex-direction:column;gap:8px}
+.composer.editing{border-style:dashed}
+.edit-label{font-size:13px;font-weight:600;color:var(--accent-text)}
+.composer textarea{border:0;outline:none;resize:none;font-size:16px;line-height:1.5;background:transparent;width:100%;min-height:72px;color:var(--ink)}
+.composer textarea::placeholder{color:var(--faint)}
+.row{display:flex;align-items:center;gap:6px}
+.grow{flex-grow:1}
+.btn{height:44px;padding:0 18px;border-radius:12px;border:0;font-size:16px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn-accent{background:var(--accent);color:var(--accent-ink)}
+.btn-ghost{background:transparent;color:var(--muted);padding:0 12px;font-weight:500}
+.btn-line{background:var(--surface);border:1.5px solid var(--line-strong);color:var(--ink)}
+.btn-dark{background:var(--dark);color:var(--dark-ink)}
+.btn-danger{background:var(--danger);color:#fff}
+.btn[disabled]{opacity:.55;cursor:default}
+.link-row{display:flex;gap:6px}
+.link-row input{flex:1;min-width:0;height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);outline:none;font-size:15px}
+.pending{display:flex;flex-direction:column;gap:8px}
+
+/* image + description pair, shared by composer and cards */
+.img-pair{display:flex;gap:10px;align-items:center}
+.thumb{flex-shrink:0;width:72px;height:56px;border-radius:10px;background:var(--soft);object-fit:cover;display:block}
+.desc{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}
+.desc input{font-size:14px;border:0;border-bottom:1.5px solid var(--line);padding:4px 0;background:transparent;outline:none;width:100%;color:var(--ink)}
+.desc input:focus{border-bottom-color:var(--accent)}
+.x-btn{width:36px;height:44px;border:0;background:transparent;color:var(--faint);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.link-chip{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--soft);border-radius:10px;font-size:13px;color:var(--accent-text);text-decoration:none;min-width:0}
+.link-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.link-chip svg{flex-shrink:0}
+
+/* notes */
+.day{font-size:13px;font-weight:600;color:var(--muted);padding-top:8px}
+.card{background:var(--surface);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:transform .12s ease}
+.card.pressing{transform:scale(.98)}
+.card .text{margin:0;font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.card .text a{color:var(--accent-text)}
+.meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.time{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+.tag{font-size:12px;font-weight:500;padding:2px 8px;border-radius:10px;background:var(--accent-soft);color:var(--accent-text)}
+.tag.t1{background:var(--warm-soft);color:var(--warm-text)}
+.tag.t2{background:var(--blue-soft);color:var(--blue-text)}
+.done{font-size:12px;color:var(--faint);display:inline-flex;align-items:center;gap:3px;margin-left:auto}
+.empty{background:var(--surface);border:1.5px dashed var(--line-strong);border-radius:14px;padding:18px;color:var(--muted);font-size:14px;display:flex;flex-direction:column;gap:6px}
+.empty b{color:var(--ink);font-weight:600}
+.hint{font-size:12px;color:var(--faint);text-align:center;padding-top:4px}
+
+/* bottom bar */
+.bottom{position:fixed;left:0;right:0;bottom:0;padding:24px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:linear-gradient(color-mix(in srgb,var(--bg) 0%,transparent),var(--bg) 45%);pointer-events:none;z-index:5}
+.bottom .btn{pointer-events:auto;width:100%;max-width:528px;margin:0 auto;display:flex;height:56px;border-radius:16px;font-size:17px}
+
+/* sheets */
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;max-height:92dvh;overflow-y:auto;border-radius:24px 24px 0 0;padding:8px max(20px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:10px;animation:up .2s ease}
+.sheet.full{height:92vh;height:92dvh}
+@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.sheet{animation:none}.card{transition:none}}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line-strong);align-self:center;flex-shrink:0}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sheet h2{margin:0;font-size:20px;font-weight:600}
+.label{font-size:14px;font-weight:600;color:var(--muted);padding-top:2px}
+.choice{display:flex;align-items:flex-start;gap:12px;width:100%;padding:14px;border-radius:16px;background:var(--surface);border:1.5px solid var(--line);text-align:left}
+.choice[aria-pressed="true"]{border:2px solid var(--accent);padding:13.5px}
+.radio{flex-shrink:0;margin-top:3px;width:20px;height:20px;border-radius:50%;border:2px solid var(--line-strong);display:flex;align-items:center;justify-content:center}
+.choice[aria-pressed="true"] .radio{border-color:var(--accent)}
+.choice[aria-pressed="true"] .radio::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.choice b{display:block;font-size:16px;font-weight:600}
+.choice small{display:block;font-size:13px;line-height:1.5;color:var(--muted)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{height:44px;padding:0 16px;border-radius:22px;font-size:14px;background:var(--surface);color:var(--ink);border:1.5px solid var(--line)}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.count{font-size:13px;color:var(--muted)}
+.file-ok{display:flex;align-items:center;gap:10px;background:var(--accent-soft);border-radius:14px;padding:12px 14px}
+.file-ok b{display:block;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.file-ok span{display:block;font-size:13px;color:var(--accent-text)}
+.preview{flex:1;min-height:160px;overflow:auto;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:14px;font-family:var(--mono);font-size:12.5px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;color:var(--ink)}
+.two{display:flex;gap:10px}
+.two .btn{flex:1;height:52px;border-radius:14px}
+.menu-item{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;border-radius:14px;background:var(--surface);border:0;text-align:left;font-size:16px}
+.menu-item svg{width:22px;height:22px;color:var(--muted);flex-shrink:0}
+.menu-item small{display:block;font-size:12px;color:var(--muted)}
+.menu-item.danger{color:var(--danger)}
+.menu-item.danger svg{color:var(--danger)}
+.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.note-box{background:var(--surface);border-radius:14px;padding:12px 14px;font-size:14px;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--dark);color:var(--dark-ink);border-radius:12px;padding:10px 14px;font-size:14px;z-index:40;display:flex;align-items:center;gap:12px;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.toast button{background:transparent;border:0;color:inherit;font-weight:600;text-decoration:underline;min-height:32px}
+.tag-row{display:flex;flex-direction:column;gap:8px}
+.tag-row .chip{height:40px;padding:0 14px}
+.tag-hint{font-size:13px;color:var(--faint)}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+</style>
+
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="top">
+    <div>
+      <h1>ไอเดียของฉัน</h1>
+      <div class="status" id="status">กำลังเปิด…</div>
+    </div>
+    <button class="icon-btn" id="menuBtn" aria-label="เมนู: สำรอง นำเข้าโน้ตจากเหมย เพิ่มไว้หน้าจอโฮม">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>
+    </button>
+  </div>
+
+  <div class="composer" id="composer">
+    <div class="edit-label" id="editLabel" hidden>กำลังแก้ไขโน้ต</div>
+    <label for="noteText" class="sr">จดไอเดีย</label>
+    <textarea id="noteText" rows="3" placeholder="มีไอเดียอะไร จดไว้เลย…&#10;วางรูป ลิงก์ หรือพิมพ์ #แท็ก ได้"></textarea>
+    <div class="pending" id="pending"></div>
+    <div class="link-row" id="linkRow" hidden>
+      <label for="linkInput" class="sr">ลิงก์</label>
+      <input id="linkInput" type="url" inputmode="url" placeholder="วางลิงก์ที่นี่ https://…">
+      <button class="btn btn-line" id="linkAdd" style="height:44px;padding:0 14px;font-size:15px">เพิ่ม</button>
+    </div>
+    <div class="tag-row" id="tagRow" hidden>
+      <div class="chips" id="tagChips"></div>
+      <div class="link-row">
+        <label for="tagInput" class="sr">ชื่อแท็กใหม่</label>
+        <input id="tagInput" type="text" placeholder="ตั้งชื่อแท็กใหม่ เช่น ตัดต่อ" autocomplete="off">
+        <button class="btn btn-line" id="tagAdd" style="height:44px;padding:0 14px;font-size:15px">เพิ่ม</button>
+      </div>
+    </div>
+    <div class="row">
+      <button class="icon-btn" id="imgBtn" aria-label="แนบรูป">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>
+      </button>
+      <button class="icon-btn" id="linkBtn" aria-label="ใส่ลิงก์">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
+      </button>
+      <button class="icon-btn" id="tagBtn" aria-label="ใส่แท็ก" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/></svg>
+      </button>
+      <input type="file" id="fileInput" accept="image/*" multiple hidden>
+      <div class="grow"></div>
+      <button class="btn btn-ghost" id="cancelEdit" hidden>ยกเลิก</button>
+      <button class="btn btn-accent" id="saveBtn">บันทึก</button>
+    </div>
+  </div>
+
+  <div id="list" aria-live="polite"></div>
+  <div class="hint" id="hint" hidden>กดค้างที่โน้ตเพื่อแก้ไขหรือลบ</div>
+</div>
+
+<div class="bottom">
+  <button class="btn btn-dark" id="sumBtn">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+    สรุป
+  </button>
+</div>
+
+<input type="file" id="restoreInput" accept=".zip,application/zip" hidden>
+<div id="layer"></div>
+
+<script src="jszip.min.js"></script>
+<script>
+(() => {
+'use strict';
+
+/* ---------- tiny DOM helper (text only, never innerHTML for user data) ---------- */
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else if (k === 'html') el.innerHTML = v; // only used for our own static SVG
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : String(kid));
+  return el;
+}
+const $ = (id) => document.getElementById(id);
+const ICON = {
+  link: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+  x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
+  ok: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--accent);flex-shrink:0"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>',
+  edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>',
+  done: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>',
+  undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>',
+  backup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>',
+  restore: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V9"/><path d="M7 14l5-5 5 5"/><path d="M5 4h14"/></svg>',
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 8v6M9 11h6"/></svg>',
+  back: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'
+};
+const svg = (name) => { const s = document.createElement('span'); s.innerHTML = ICON[name]; s.style.display = 'contents'; return s; };
+
+/* ---------- dates ---------- */
+const pad = (n) => String(n).padStart(2, '0');
+const ymd = (t) => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const hm = (t) => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const thDay = new Intl.DateTimeFormat('th-TH', { weekday: 'short', day: 'numeric', month: 'short' });
+function dayLabel(key) {
+  const today = ymd(Date.now()), yest = ymd(Date.now() - 864e5);
+  const [y, m, d] = key.split('-').map(Number);
+  const f = thDay.format(new Date(y, m - 1, d));
+  return key === today ? `วันนี้ · ${f}` : key === yest ? `เมื่อวาน · ${f}` : f;
+}
+
+/* ---------- text parsing ---------- */
+const TAG_RE = /#([^\s#.,!?;:()\[\]{}"'“”<>]+)/gu;
+const URL_RE = /https?:\/\/[^\s<>"'“”]+/g;
+const cleanUrl = (u) => u.replace(/[).,!?;:'"\]]+$/, '');
+const tagsOf = (t) => [...new Set([...(t || '').matchAll(TAG_RE)].map((m) => '#' + m[1]))];
+const urlsOf = (t) => [...(t || '').matchAll(URL_RE)].map((m) => cleanUrl(m[0]));
+function tagClass(tag) { let s = 0; for (const c of tag) s = (s + c.codePointAt(0)) % 3; return 'tag' + (s ? ' t' + s : ''); }
+function isUrl(s) { try { const u = new URL(s); return u.protocol === 'https:' || u.protocol === 'http:'; } catch { return false; } }
+
+/* ---------- storage: claude db + assets (synced, private to owner), localStorage fallback ---------- */
+const S = { mode: 'loading', db: null, assets: null, notes: [], meta: { lastSummaryAt: 0 }, listeners: [] };
+const LS_KEY = 'idea-notes.v1';
+function idb() {
+  return new Promise((ok, bad) => { const r = indexedDB.open('idea-notes', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error); });
+}
+async function idbGet(k) { const d = await idb(); return new Promise((ok, bad) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => bad(q.error); }); }
+async function idbSet(k, v) { const d = await idb(); return new Promise((ok, bad) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => ok(); t.onerror = () => bad(t.error); }); }
+async function lsLoad() {
+  let r = null;
+  try { r = await idbGet(LS_KEY); } catch {}
+  if (!r) { try { r = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch {} }
+  if (r) { S.notes = r.notes || []; S.meta = r.meta || S.meta; }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}
+}
+function lsSave() {
+  idbSet(LS_KEY, JSON.parse(JSON.stringify({ notes: S.notes, meta: S.meta }))).catch(() => toast('บันทึกลงเครื่องไม่สำเร็จ พื้นที่อาจเต็ม ลองสำรองแล้วลบโน้ตเก่าบางอัน'));
+  return true;
+}
+const sortNotes = () => S.notes.sort((a, b) => b.createdAt - a.createdAt);
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+async function initStore() {
+  let db = null, assets = null;
+  try { if (window.claude && claude.use) { [db, assets] = await Promise.all([claude.use('db'), claude.use('assets')]); } } catch {}
+  if (db) {
+    S.db = db; S.assets = assets; S.mode = 'cloud';
+    db.collection('notes').orderBy('createdAt', 'desc').limit(1000).onSnapshot(
+      (snap) => { S.notes = snap.docs.map((d) => ({ id: d.id, ...d.data() })); sortNotes(); render(); },
+      () => { setStatus('เชื่อมต่อไม่ได้ชั่วคราว ลองเปิดใหม่'); }
+    );
+    db.doc('meta/app').onSnapshot((s) => { if (s.exists) S.meta = { ...S.meta, ...s.data() }; }, () => {});
+    setStatus('บันทึกไว้ในบัญชี Claude ของคุณ เปิดเครื่องไหนก็เจอ');
+  } else {
+    S.mode = 'local'; await lsLoad(); sortNotes(); render();
+    setStatus('บันทึกไว้ในเครื่องนี้ (กดเมนู ⋯ เพื่อสำรองไว้กันหาย)');
+  }
+}
+async function putNote(n) {
+  const body = JSON.parse(JSON.stringify(n)); delete body.id;
+  if (S.mode === 'cloud') {
+    // show immediately, snapshot will confirm
+    const i = S.notes.findIndex((x) => x.id === n.id); if (i >= 0) S.notes[i] = n; else S.notes.push(n); sortNotes(); render();
+    await S.db.collection('notes').doc(n.id).set(body);
+  } else {
+    const i = S.notes.findIndex((x) => x.id === n.id); if (i >= 0) S.notes[i] = n; else S.notes.push(n);
+    sortNotes(); lsSave(); render();
+  }
+}
+async function dropNote(n) {
+  if (S.mode === 'cloud') {
+    S.notes = S.notes.filter((x) => x.id !== n.id); render();
+    await S.db.collection('notes').doc(n.id).delete();
+    if (S.assets) for (const im of n.images || []) if (im.asset) { try { await S.assets.delete(im.asset); } catch {} }
+  } else { S.notes = S.notes.filter((x) => x.id !== n.id); lsSave(); render(); }
+}
+async function putMeta(patch) {
+  S.meta = { ...S.meta, ...patch };
+  if (S.mode === 'cloud') { try { await S.db.doc('meta/app').set(S.meta); } catch {} } else lsSave();
+}
+const imgSrc = (im) => im.asset ? '/_blob/' + im.asset : im.data || '';
+async function imgBlob(im) {
+  if (im.blob) return im.blob;
+  const r = await fetch(imgSrc(im)); if (!r.ok) throw new Error('img'); return r.blob();
+}
+
+/* ---------- images ---------- */
+async function compress(file, max, q) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = url; });
+    const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise((ok) => c.toBlob(ok, 'image/jpeg', q));
+  } finally { URL.revokeObjectURL(url); }
+}
+const toDataURL = (blob) => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = bad; r.readAsDataURL(blob); });
+async function storeImage(blob) {
+  if (S.mode === 'cloud' && S.assets) {
+    const small = await compress(blob, 1600, 0.85);
+    const r = await S.assets.upload(small, { type: 'image/jpeg' });
+    return { asset: r.id };
+  }
+  const small = await compress(blob, 1600, 0.82);
+  return { data: await toDataURL(small) };
+}
+
+/* ---------- composer ---------- */
+const C = { editing: null, images: [], links: [] };
+function resetComposer() {
+  C.images.forEach((im) => im.preview && URL.revokeObjectURL(im.preview));
+  C.editing = null; C.images = []; C.links = [];
+  $('noteText').value = ''; $('linkInput').value = ''; $('linkRow').hidden = true; $('tagRow').hidden = true; $('tagBtn').setAttribute('aria-expanded', 'false');
+  $('editLabel').hidden = true; $('cancelEdit').hidden = true; $('composer').classList.remove('editing');
+  $('saveBtn').textContent = 'บันทึก'; renderPending(); autoGrow();
+}
+function addImages(files) {
+  for (const f of files) if (f && f.type && f.type.startsWith('image/')) C.images.push({ blob: f, preview: URL.createObjectURL(f), desc: '' });
+  renderPending();
+  const inputs = $('pending').querySelectorAll('input'); if (inputs.length) inputs[inputs.length - 1].focus();
+}
+function renderPending() {
+  const box = $('pending'); box.replaceChildren();
+  C.images.forEach((im, i) => {
+    const id = 'pdesc' + i;
+    box.append(h('div', { class: 'img-pair' },
+      h('img', { class: 'thumb', src: im.preview || imgSrc(im), alt: im.desc || 'รูปที่แนบ' }),
+      h('label', { class: 'desc', for: id }, 'คำอธิบายรูป (ให้ Claude Code อ่าน)',
+        h('input', { id, value: im.desc, placeholder: 'เช่น ปกพื้นชมพู ตัวหนังสือใหญ่', oninput: (e) => { im.desc = e.target.value; } })),
+      h('button', { class: 'x-btn', 'aria-label': 'เอารูปนี้ออก', onclick: () => { C.images.splice(i, 1); renderPending(); } }, svg('x'))));
+  });
+  C.links.forEach((u, i) => {
+    box.append(h('div', { class: 'row' },
+      h('div', { class: 'link-chip grow' }, svg('link'), h('span', null, u)),
+      h('button', { class: 'x-btn', 'aria-label': 'เอาลิงก์นี้ออก', onclick: () => { C.links.splice(i, 1); renderPending(); } }, svg('x'))));
+  });
+}
+function addLink() {
+  const v = $('linkInput').value.trim();
+  if (!v) return;
+  const u = isUrl(v) ? v : isUrl('https://' + v) ? 'https://' + v : null;
+  if (!u) { toast('ลิงก์ไม่ถูกต้อง ลองวางใหม่'); return; }
+  C.links.push(u); $('linkInput').value = ''; $('linkRow').hidden = true; renderPending();
+}
+function autoGrow() { const t = $('noteText'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 320) + 'px'; }
+let saving = false;
+async function saveNote() {
+  if (saving) return;
+  if ($('linkInput').value.trim()) addLink();
+  const text = $('noteText').value.trim();
+  if (!text && !C.images.length && !C.links.length) { $('noteText').focus(); return; }
+  saving = true; const btn = $('saveBtn'); btn.disabled = true; btn.textContent = 'กำลังบันทึก…';
+  try {
+    const images = [];
+    for (const im of C.images) {
+      if (im.blob) images.push({ ...(await storeImage(im.blob)), desc: im.desc.trim() });
+      else images.push({ ...(im.asset ? { asset: im.asset } : { data: im.data }), desc: (im.desc || '').trim() });
+    }
+    const now = Date.now(), old = C.editing;
+    const note = {
+      id: old ? old.id : newId(), text, tags: tagsOf(text), links: [...C.links], images,
+      createdAt: old ? old.createdAt : now, updatedAt: now, summarizedAt: old ? (old.summarizedAt || 0) : 0
+    };
+    if (old && S.mode === 'cloud' && S.assets) {
+      const keep = new Set(images.map((i) => i.asset));
+      for (const im of old.images || []) if (im.asset && !keep.has(im.asset)) { try { await S.assets.delete(im.asset); } catch {} }
+    }
+    await putNote(note);
+    resetComposer();
+    toast(old ? 'แก้ไขแล้ว' : 'บันทึกแล้ว');
+  } catch (e) {
+    toast('บันทึกไม่สำเร็จ ลองกดอีกครั้ง');
+  } finally { saving = false; btn.disabled = false; btn.textContent = C.editing ? 'บันทึกการแก้ไข' : 'บันทึก'; }
+}
+function startEdit(n) {
+  resetComposer();
+  C.editing = n; C.links = [...(n.links || [])];
+  C.images = (n.images || []).map((im) => ({ ...im }));
+  $('noteText').value = n.text || '';
+  $('editLabel').hidden = false; $('cancelEdit').hidden = false; $('composer').classList.add('editing');
+  $('saveBtn').textContent = 'บันทึกการแก้ไข';
+  renderPending(); autoGrow();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  $('noteText').focus();
+}
+
+/* ---------- list ---------- */
+function linkifiedText(t) {
+  const p = h('p', { class: 'text' }); let last = 0;
+  for (const m of t.matchAll(URL_RE)) {
+    const u = cleanUrl(m[0]);
+    p.append(t.slice(last, m.index), h('a', { href: u, target: '_blank', rel: 'noopener' }, u));
+    last = m.index + u.length;
+  }
+  p.append(t.slice(last)); return p;
+}
+function noteCard(n) {
+  const card = h('div', { class: 'card', tabindex: '0', 'aria-label': 'โน้ต ' + hm(n.createdAt) + ' กด Enter เพื่อแก้ไขหรือลบ' });
+  if (n.text) card.append(linkifiedText(n.text));
+  for (const im of n.images || []) {
+    const id = 'd-' + n.id + '-' + (im.asset || (n.images.indexOf(im)));
+    card.append(h('div', { class: 'img-pair' },
+      h('img', { class: 'thumb', src: imgSrc(im), alt: im.desc || 'รูป', loading: 'lazy' }),
+      h('label', { class: 'desc', for: id }, 'คำอธิบายรูป (ให้ Claude Code อ่าน)',
+        h('input', { id, value: im.desc || '', placeholder: 'ยังไม่มีคำอธิบาย แตะเพื่อเขียน',
+          onchange: (e) => { const imgs = n.images.map((x) => x === im ? { ...x, desc: e.target.value.trim() } : x); putNote({ ...n, images: imgs, updatedAt: Date.now() }).catch(() => toast('บันทึกคำอธิบายไม่สำเร็จ')); } }))));
+  }
+  for (const u of n.links || []) card.append(h('a', { class: 'link-chip', href: u, target: '_blank', rel: 'noopener' }, svg('link'), h('span', null, u)));
+  const meta = h('div', { class: 'meta' }, h('span', { class: 'time' }, hm(n.createdAt)));
+  for (const t of n.tags || []) meta.append(h('span', { class: tagClass(t) }, t));
+  if (n.summarizedAt) meta.append(h('span', { class: 'done' }, svg('check'), 'สรุปแล้ว'));
+  card.append(meta);
+  bindLongPress(card, () => noteActions(n));
+  card.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target === card) noteActions(n); });
+  return card;
+}
+function bindLongPress(el, fn) {
+  let t = null, x = 0, y = 0;
+  const stop = () => { clearTimeout(t); t = null; el.classList.remove('pressing'); };
+  el.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('input,a,button')) return;
+    x = e.clientX; y = e.clientY; el.classList.add('pressing');
+    t = setTimeout(() => { stop(); if (navigator.vibrate) try { navigator.vibrate(15); } catch {} fn(); }, 480);
+  });
+  el.addEventListener('pointermove', (e) => { if (t && Math.hypot(e.clientX - x, e.clientY - y) > 10) stop(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((k) => el.addEventListener(k, stop));
+  el.addEventListener('contextmenu', (e) => { if (e.target.closest('input,a')) return; e.preventDefault(); stop(); fn(); });
+}
+function render() {
+  const list = $('list'); list.replaceChildren();
+  if (S.mode === 'loading') return;
+  if (!S.notes.length) {
+    list.append(h('div', { class: 'empty' },
+      h('b', null, 'ยังไม่มีโน้ต'),
+      h('span', null, 'พิมพ์ไอเดียในกล่องด้านบนแล้วกดบันทึก แนบรูปได้ (ใส่คำอธิบายสั้นๆ ให้ Claude Code อ่าน) วางลิงก์ได้ และพิมพ์ #แท็ก เช่น #ตัดต่อ หรือ #ส่วนตัว'),
+      h('span', null, 'วันไหนอยากส่งงานให้ Claude Code กดปุ่ม “สรุป” ด้านล่าง จะได้ไฟล์ .zip ที่มี .md กับรูป')));
+    $('hint').hidden = true; return;
+  }
+  let day = '';
+  for (const n of S.notes) {
+    const k = ymd(n.createdAt);
+    if (k !== day) { day = k; list.append(h('div', { class: 'day' }, dayLabel(k))); }
+    list.append(h('div', { style: 'margin-top:10px' }, noteCard(n)));
+  }
+  $('hint').hidden = false;
+}
+function setStatus(t) { $('status').textContent = t; }
+
+/* ---------- sheets ---------- */
+let lastFocus = null;
+function openSheet(build, full) {
+  lastFocus = document.activeElement;
+  const sheet = h('div', { class: 'sheet' + (full ? ' full' : ''), role: 'dialog', 'aria-modal': 'true' }, h('div', { class: 'grab' }));
+  const scrim = h('div', { class: 'scrim', onclick: (e) => { if (e.target === scrim) closeSheet(); } }, sheet);
+  $('layer').replaceChildren(scrim);
+  build(sheet);
+  const f = sheet.querySelector('button,input'); if (f) f.focus({ preventScroll: true });
+  document.body.style.overflow = 'hidden';
+  return sheet;
+}
+function closeSheet() {
+  $('layer').replaceChildren(); document.body.style.overflow = '';
+  if (lastFocus && lastFocus.focus) try { lastFocus.focus({ preventScroll: true }); } catch {}
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('layer').firstChild) closeSheet(); });
+const head = (title, onBack) => h('div', { class: 'sheet-head' },
+  onBack ? h('div', { class: 'row' }, h('button', { class: 'icon-btn', style: 'background:transparent;margin-left:-12px', 'aria-label': 'กลับ', onclick: onBack }, svg('back')), h('h2', null, title)) : h('h2', null, title),
+  h('button', { class: 'icon-btn', style: 'background:transparent', 'aria-label': 'ปิด', onclick: closeSheet }, svg('x')));
+const menuItem = (icon, label, sub, fn, cls) => h('button', { class: 'menu-item' + (cls ? ' ' + cls : ''), onclick: fn }, svg(icon), h('span', null, label, sub ? h('small', null, sub) : null));
+
+function noteActions(n) {
+  openSheet((s) => {
+    const preview = (n.text || (n.images && n.images.length ? 'โน้ตรูป' : 'โน้ตลิงก์')).slice(0, 80);
+    s.append(head('โน้ตนี้'), h('div', { class: 'note-box' }, preview + (n.text && n.text.length > 80 ? '…' : '')),
+      menuItem('edit', 'แก้ไข', null, () => { closeSheet(); startEdit(n); }),
+      n.summarizedAt
+        ? menuItem('undo', 'เอาเครื่องหมาย “สรุปแล้ว” ออก', 'โน้ตนี้จะกลับมาอยู่ใน “ตั้งแต่สรุปครั้งก่อน”', () => { closeSheet(); putNote({ ...n, summarizedAt: 0 }); })
+        : menuItem('done', 'ทำเครื่องหมายว่าสรุปแล้ว', null, () => { closeSheet(); putNote({ ...n, summarizedAt: Date.now() }); }),
+      menuItem('trash', 'ลบ', null, () => confirmDelete(s, n), 'danger'));
+  });
+}
+function confirmDelete(s, n) {
+  s.replaceChildren(h('div', { class: 'grab' }), head('ลบโน้ตนี้?'),
+    h('div', { class: 'note-box' }, 'ลบแล้วกู้คืนไม่ได้ ยกเว้นจะมีไฟล์สำรองไว้'),
+    h('div', { class: 'two' },
+      h('button', { class: 'btn btn-line', onclick: closeSheet }, 'ไม่ลบ'),
+      h('button', { class: 'btn btn-danger', onclick: async () => { closeSheet(); try { await dropNote(n); toast('ลบแล้ว'); } catch { toast('ลบไม่สำเร็จ ลองอีกครั้ง'); } } }, 'ลบเลย')));
+  s.querySelector('.btn').focus();
+}
+
+/* ---------- summarize ---------- */
+const SUM = { mode: 'list', range: 'all', tag: 'all' };
+try { const r = JSON.parse(localStorage.getItem('idea-notes.sum') || 'null'); if (r) Object.assign(SUM, r); } catch {}
+function pickNotes() {
+  const weekAgo = Date.now() - 7 * 864e5;
+  return S.notes.filter((n) =>
+    (SUM.tag === 'all' || (n.tags || []).includes(SUM.tag)) &&
+    (SUM.range === 'all' || (SUM.range === 'week' ? n.createdAt >= weekAgo : !n.summarizedAt)));
+}
+function allTags() {
+  const c = new Map(); for (const n of S.notes) for (const t of n.tags || []) c.set(t, (c.get(t) || 0) + 1);
+  return [...c.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t);
+}
+function openSummarize() {
+  openSheet((s) => {
+    const body = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
+    s.append(head('สรุปเป็นไฟล์ .md'), body);
+    const draw = () => {
+      try { localStorage.setItem('idea-notes.sum', JSON.stringify(SUM)); } catch {}
+      const tags = allTags(); if (SUM.tag !== 'all' && !tags.includes(SUM.tag)) SUM.tag = 'all';
+      const picked = pickNotes();
+      const choice = (id, title, desc) => h('button', { class: 'choice', 'aria-pressed': String(SUM.mode === id), onclick: () => { SUM.mode = id; draw(); } },
+        h('span', { class: 'radio' }), h('span', null, h('b', null, title), h('small', null, desc)));
+      if (SUM.mode !== 'list' && SUM.mode !== 'brief' && SUM.mode !== 'lark') SUM.mode = 'list';
+      const chip = (key, id, label) => h('button', { class: 'chip', 'aria-pressed': String(SUM[key] === id), onclick: () => { SUM[key] = id; draw(); } }, label);
+      body.replaceChildren(
+        h('div', { class: 'label' }, 'เลือกแบบไฟล์'),
+        choice('list', 'รายการไอเดีย', 'ทุกโน้ตเรียงตามวัน ตามที่จดไว้ ลิงก์เป็น URL เต็ม รูปเป็นคำอธิบาย'),
+        choice('brief', 'บรีฟสั่งงาน', 'หัวข้อตายตัว เป้าหมาย คลิป สไตล์ ขั้นตอน คำถามที่ค้าง พร้อมโน้ตทั้งหมด ให้ Claude Code เรียบเรียงต่อ'),
+        choice('lark', 'ตาราง Lark Base', 'โน้ตละ 1 แถว: วันที่ รายการ ประเภท ยอดเงิน ได้ไฟล์ .csv นำเข้า Lark Base (ให้ Claude Code แยกละเอียดต่อได้)'),
+        h('div', { class: 'label' }, 'เรื่อง'),
+        h('div', { class: 'chips' }, chip('tag', 'all', 'ทุกเรื่อง'), tags.map((t) => chip('tag', t, t))),
+        h('div', { class: 'label' }, 'ช่วงเวลา'),
+        h('div', { class: 'chips' }, chip('range', 'all', 'ทั้งหมด'), chip('range', 'week', '7 วันล่าสุด'), chip('range', 'new', 'ตั้งแต่สรุปครั้งก่อน')),
+        h('div', { class: 'count' }, picked.length ? `จะสรุป ${picked.length} โน้ต` : 'ไม่มีโน้ตตรงกับที่เลือก'),
+        h('button', { class: 'btn btn-dark', style: 'height:56px;border-radius:16px;font-size:17px;margin-top:4px', disabled: !picked.length, onclick: () => makeFile(picked) },
+          SUM.mode === 'brief' ? 'สร้างบรีฟ .md' : SUM.mode === 'lark' ? 'สร้างตาราง .csv' : 'สร้างไฟล์ .md'));
+    };
+    draw();
+  });
+}
+
+function filterLine(picked) {
+  const range = { all: 'ทั้งหมด', week: '7 วันล่าสุด', new: 'ตั้งแต่สรุปครั้งก่อน' }[SUM.range];
+  const tag = SUM.tag === 'all' ? 'ทุกเรื่อง' : SUM.tag;
+  return `โน้ต ${picked.length} รายการ · ช่วง: ${range} · เรื่อง: ${tag}`;
+}
+// assign image file names once per export
+function planImages(picked) {
+  const files = []; const map = new Map();
+  for (const n of picked) (n.images || []).forEach((im, i) => {
+    const d = new Date(n.createdAt);
+    const name = `images/${ymd(n.createdAt)}-${pad(d.getHours())}${pad(d.getMinutes())}-${n.id.slice(-4)}-${i + 1}.jpg`;
+    files.push({ name, im }); map.set(im, name);
+  });
+  return { files, map };
+}
+function ideaListMd(picked, map, title) {
+  const out = [`# ${title}`, '', `> ${filterLine(picked)}`];
+  if (map.size) out.push('> รูปอยู่ในโฟลเดอร์ images/ ข้างไฟล์นี้ คำอธิบายรูปอยู่ในวงเล็บ');
+  let day = '';
+  for (const n of picked) {
+    const k = ymd(n.createdAt);
+    if (k !== day) { day = k; out.push('', `## ${k}`, ''); }
+    const lines = (n.text || '(ไม่มีข้อความ)').split('\n');
+    out.push(`- ${hm(n.createdAt)} ${lines[0]}`, ...lines.slice(1).map((l) => '  ' + l));
+    for (const im of n.images || []) out.push(`  - รูป: ${map.get(im)}${im.desc ? ` (${im.desc})` : ' (ไม่มีคำอธิบาย)'}`);
+    for (const u of n.links || []) out.push(`  - ลิงก์: ${u}`);
+  }
+  return out.join('\n') + '\n';
+}
+const BRIEF_HEADS = ['เป้าหมาย', 'คลิปและไฟล์', 'สไตล์และตัวอย่าง', 'ขั้นตอน', 'คำถามที่ยังค้าง'];
+function briefPrompt(listMd) {
+  return `คุณช่วยเรียบเรียงโน้ตไอเดียของผู้ใช้ให้เป็น "บรีฟสั่งงานตัดต่อวิดีโอ" ภาษาไทย เพื่อส่งให้ Claude Code ทำงานต่อ
+
+กติกา:
+- ตอบเป็น Markdown ล้วน ห้ามมีคำอธิบายนอกบรีฟ ห้ามครอบด้วย \`\`\`
+- บรรทัดแรก: "# บรีฟ: <ชื่องานสั้นๆ>"
+- ใช้หัวข้อระดับ ## ตามนี้เท่านั้น ครบทั้ง 5 และเรียงตามนี้: ${BRIEF_HEADS.map((x) => '## ' + x).join(', ')}
+- ใช้เฉพาะข้อมูลที่อยู่ในโน้ต ห้ามแต่งข้อมูลเพิ่ม อะไรที่ไม่รู้ (เช่น ไฟล์คลิปดิบอยู่ไหน ความยาว ขนาดจอ) ให้ใส่เป็นคำถามใน "คำถามที่ยังค้าง"
+- อ้างถึงรูปด้วย path ตามที่ให้ไว้ (images/...) พร้อมคำอธิบายในวงเล็บ ลิงก์ให้ใส่ URL เต็ม
+- "ขั้นตอน" เป็นรายการเลข 1. 2. 3. ที่ทำตามได้ทีละข้อ
+- ถ้าโน้ตพูดถึงหลายงาน ให้ยังใช้หัวข้อชุดเดียว แต่ขึ้นต้นแต่ละข้อด้วยชื่องาน
+- ถ้าหัวข้อไหนไม่มีข้อมูล ให้เขียน "- (ไม่มีข้อมูลในโน้ต)"
+- ไม่ต้องใส่ #แท็ก ในบรีฟ
+
+โน้ตของผู้ใช้:
+
+${listMd}`;
+}
+function tidyBrief(text, picked) {
+  let t = (text || '').trim().replace(/^```(?:markdown|md)?\s*/i, '').replace(/```\s*$/, '').trim();
+  if (!/^#\s/.test(t)) t = '# บรีฟ: งานตัดต่อ\n\n' + t;
+  for (const hd of BRIEF_HEADS) if (!new RegExp('^##\\s*' + hd + '\\s*$', 'm').test(t)) t += `\n\n## ${hd}\n\n- (ไม่มีข้อมูลในโน้ต)`;
+  const lines = t.split('\n');
+  lines.splice(1, 0, '', `> สร้างจากโน้ต ${picked.length} รายการ วันที่ ${ymd(Date.now())}${picked.some((n) => (n.images || []).length) ? ' · รูปอยู่ในโฟลเดอร์ images/ ข้างไฟล์นี้' : ''}`);
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n') + '\n';
+}
+function fallbackBrief(listMd, picked) {
+  const body = BRIEF_HEADS.map((hd) => `## ${hd}\n\n- (ยังไม่ได้เรียบเรียง ให้ Claude Code สรุปจากโน้ตด้านล่าง)`).join('\n\n');
+  return tidyBrief(`# บรีฟ: งานตัดต่อ\n\n${body}\n\n---\n\nโน้ตดิบ:\n\n${listMd.replace(/^# .*\n/, '')}`, picked);
+}
+
+/* ---------- Lark Base table ---------- */
+const LARK_COLS = ['วันที่', 'รายการ', 'ประเภท', 'ยอดเงิน', 'ผู้รับผิดชอบ', 'กำหนดส่ง', 'หมายเหตุ'];
+function larkPrompt(listMd) {
+  return `แปลงโน้ตด้านล่างเป็นแถวในตาราง เพื่อนำเข้า Lark Base
+ตอบเป็น JSON อย่างเดียว รูปแบบ: {"rows":[{"วันที่":"YYYY-MM-DD","รายการ":"","ประเภท":"เงิน|งาน|อื่นๆ","ยอดเงิน":null,"ผู้รับผิดชอบ":"","กำหนดส่ง":"","หมายเหตุ":""}]}
+
+กติกา:
+- วันที่ = วันที่ของโน้ต (ดูจากหัวข้อ ## YYYY-MM-DD ที่โน้ตอยู่)
+- โน้ตหนึ่งอันมีหลายรายการได้ ให้แยกเป็นหลายแถว
+- รายการ = สั้น กระชับ ไม่ต้องใส่ #แท็ก
+- ประเภท: "เงิน" ถ้าเกี่ยวกับยอดเงิน ค่าใช้จ่าย รายรับ, "งาน" ถ้าเป็นสิ่งที่ต้องทำ, นอกนั้น "อื่นๆ" (ใช้แท็ก #เงิน #งาน ช่วยตัดสินได้)
+- ยอดเงิน = ตัวเลขล้วน ไม่มีคอมม่าหรือหน่วย (เช่น 1500) ถ้าไม่มีให้เป็น null บอกว่าเป็นรายรับหรือรายจ่ายในหมายเหตุ
+- ผู้รับผิดชอบ = ชื่อคนที่โน้ตระบุ ถ้าไม่มีให้ว่าง
+- กำหนดส่ง = YYYY-MM-DD แปลงคำอย่าง "พรุ่งนี้" "ศุกร์นี้" โดยเทียบกับวันที่ของโน้ต ถ้าไม่ระบุให้ว่าง
+- หมายเหตุ = รายละเอียดอื่น ลิงก์ใส่เป็น URL เต็ม
+- ใช้เฉพาะข้อมูลในโน้ต ห้ามแต่งเพิ่ม
+
+โน้ต:
+
+${listMd}`;
+}
+const isoDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '').trim()) ? String(v).trim() : '';
+function cleanLarkRow(r) {
+  r = r && typeof r === 'object' ? r : {};
+  const amt = r['ยอดเงิน'] == null || r['ยอดเงิน'] === '' ? '' : Number(String(r['ยอดเงิน']).replace(/[^\d.-]/g, ''));
+  const type = ['เงิน', 'งาน', 'อื่นๆ'].includes(r['ประเภท']) ? r['ประเภท'] : 'อื่นๆ';
+  return { 'วันที่': isoDate(r['วันที่']), 'รายการ': String(r['รายการ'] || '').trim(), 'ประเภท': type,
+    'ยอดเงิน': Number.isFinite(amt) ? amt : '', 'ผู้รับผิดชอบ': String(r['ผู้รับผิดชอบ'] || '').trim(),
+    'กำหนดส่ง': isoDate(r['กำหนดส่ง']), 'หมายเหตุ': String(r['หมายเหตุ'] || '').trim() };
+}
+function fallbackLark(picked) {
+  return picked.map((n) => {
+    const tags = n.tags || []; const money = tags.includes('#เงิน');
+    const text = (n.text || '').replace(TAG_RE, '').replace(/\s+/g, ' ').trim();
+    const m = money ? text.match(/(\d[\d,]*(?:\.\d+)?)/) : null;
+    return { 'วันที่': ymd(n.createdAt), 'รายการ': text || '(ไม่มีข้อความ)', 'ประเภท': money ? 'เงิน' : tags.includes('#งาน') ? 'งาน' : 'อื่นๆ',
+      'ยอดเงิน': m ? Number(m[1].replace(/,/g, '')) : '', 'ผู้รับผิดชอบ': '', 'กำหนดส่ง': '', 'หมายเหตุ': (n.links || []).join(' ') };
+  });
+}
+function toDelimited(rows, sep) {
+  const cell = (v, k) => {
+    let t = v == null ? '' : String(v);
+    if (k !== 'ยอดเงิน' && /^[=+\-@]/.test(t)) t = "'" + t; // keep spreadsheet apps from running it as a formula
+    if (sep === '\t') return t.replace(/[\t\r\n]+/g, ' ');
+    return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  };
+  return [LARK_COLS.join(sep), ...rows.map((r) => LARK_COLS.map((k) => cell(r[k], k)).join(sep))].join('\r\n') + '\r\n';
+}
+
+async function makeFile(picked) {
+  const mode = SUM.mode, date = ymd(Date.now());
+  const { files, map } = planImages(picked);
+  const listMd = ideaListMd(picked, map, `ไอเดีย ${date}`);
+  const lark = mode === 'lark';
+  const base = mode === 'brief' ? `brief-${date}` : lark ? `lark-${date}` : `ideas-${date}`;
+  const mdName = mode === 'brief' ? 'brief.md' : lark ? base + '.csv' : 'ideas.md';
+  const state = { md: mode === 'list' ? listMd : '', busy: mode !== 'list', note: '', rows: null };
+  let pre, saveBtn, copyBtn, statusEl, ctrl = null;
+  openSheet((s) => {
+    pre = h('pre', { class: 'preview', tabindex: '0', 'aria-label': 'ตัวอย่างไฟล์ ' + mdName });
+    statusEl = h('span', null);
+    copyBtn = h('button', { class: 'btn btn-line', onclick: () => doCopy() }, 'คัดลอก');
+    saveBtn = h('button', { class: 'btn btn-dark', onclick: () => doSave() }, lark ? 'ดาวน์โหลด .csv' : 'ดาวน์โหลด .zip');
+    s.append(head('ไฟล์พร้อมแล้ว', () => { if (ctrl) ctrl.abort(); openSummarize(); }),
+      h('div', { class: 'file-ok' }, svg('ok'), h('div', { style: 'min-width:0' }, h('b', null, lark ? base + '.csv' : base + '.zip'), statusEl)),
+      h('div', { class: 'label' }, 'ตัวอย่างใน ' + mdName), pre, h('div', { class: 'two' }, copyBtn, saveBtn));
+  }, true);
+  const paint = () => {
+    pre.textContent = state.md || 'Claude กำลังเรียบเรียง…';
+    const kind = mode === 'brief' ? 'แบบบรีฟสั่งงาน' : lark ? `ตาราง Lark ${state.rows ? state.rows.length + ' แถว' : ''}` : 'แบบรายการไอเดีย';
+    const tag = SUM.tag === 'all' ? 'ทุกเรื่อง' : 'เฉพาะ ' + SUM.tag;
+    statusEl.textContent = state.busy ? 'Claude กำลังเรียบเรียง… (ใช้เวลาสักครู่)' : `${kind} · ${tag} · ${picked.length} โน้ต${files.length && !lark ? ` · รูป ${files.length}` : ''}${state.note ? ' · ' + state.note : ''}`;
+    saveBtn.disabled = copyBtn.disabled = state.busy;
+  };
+  paint();
+
+  if (mode === 'brief') {
+    let sample = null; try { sample = await claude.use('sample'); } catch {}
+    if (!sample) { state.md = fallbackBrief(listMd, picked); state.busy = false; state.note = 'ส่งให้ Claude Code เรียบเรียงต่อ'; paint(); }
+    else {
+      ctrl = new AbortController();
+      try {
+        const r = await sample(briefPrompt(listMd), { signal: ctrl.signal, modelTier: 'default', cache: false,
+          onText: ({ text }) => { if (pre.isConnected) pre.textContent = text; } });
+        state.md = tidyBrief(r.text, picked); if (r.truncated) state.note = 'ยาวเกิน บางส่วนถูกตัด';
+      } catch (e) {
+        if (e && e.code === 'cancelled') return;
+        state.md = fallbackBrief(listMd, picked);
+        state.note = e && e.code === 'rate_limited' ? 'Claude ไม่ว่าง ใส่โน้ตดิบไว้แทน' : 'เรียบเรียงไม่สำเร็จ ใส่โน้ตดิบไว้แทน';
+      }
+      state.busy = false; if (pre.isConnected) paint();
+    }
+  }
+
+  if (lark) {
+    let sample = null; try { sample = await claude.use('sample'); } catch {}
+    ctrl = new AbortController();
+    try {
+      if (!sample) throw { code: 'none' };
+      const r = await sample.json(larkPrompt(listMd), { signal: ctrl.signal, modelTier: 'default', cache: false });
+      const rows = Array.isArray(r) ? r : r && Array.isArray(r.rows) ? r.rows : null;
+      if (!rows) throw { code: 'invalid_json' };
+      state.rows = rows.map(cleanLarkRow).filter((x) => x['รายการ']);
+      if (!state.rows.length) throw { code: 'empty' };
+    } catch (e) {
+      if (e && e.code === 'cancelled') return;
+      state.rows = fallbackLark(picked);
+      state.note = e && e.code === 'none' ? '' : 'แยกไม่สำเร็จ ใช้ 1 โน้ตต่อ 1 แถวแทน';
+    }
+    state.md = toDelimited(state.rows, ','); state.busy = false; if (pre.isConnected) paint();
+  }
+
+  async function markDone() {
+    const fresh = picked.filter((n) => !n.summarizedAt); if (!fresh.length) return;
+    const now = Date.now();
+    for (const n of fresh) await putNote({ ...n, summarizedAt: now }).catch(() => {});
+    await putMeta({ lastSummaryAt: now });
+    toast(`ทำเครื่องหมาย ${fresh.length} โน้ตว่าสรุปแล้ว`, 'เลิกทำ', async () => { for (const n of fresh) await putNote({ ...n, summarizedAt: 0 }).catch(() => {}); });
+  }
+  async function doCopy() {
+    try { await navigator.clipboard.writeText(lark ? toDelimited(state.rows, '\t') : state.md); toast(lark ? 'คัดลอกเป็นตารางแล้ว วางใน Lark Base ได้เลย' : 'คัดลอกแล้ว'); markDone(); }
+    catch { const r = document.createRange(); r.selectNodeContents(pre); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); toast('เลือกข้อความไว้แล้ว กดคัดลอกเองได้เลย'); }
+  }
+  async function doSave() {
+    const dl = saver;
+    if (!dl || !window.JSZip) { toast('ดาวน์โหลดไม่ได้ในหน้านี้ ใช้ปุ่มคัดลอกแทน'); return; }
+    if (lark) {
+      try { await dl.save({ filename: base + '.csv', data: '\uFEFF' + state.md }); toast('ดาวน์โหลดแล้ว นำเข้าใน Lark Base ได้เลย'); markDone(); }
+      catch (e) { if (!(e && e.code === 'declined')) toast('ดาวน์โหลดไม่สำเร็จ ลองอีกครั้ง'); }
+      return;
+    }
+    saveBtn.disabled = true; saveBtn.textContent = 'กำลังรวมไฟล์…';
+    try {
+      const zip = new JSZip(); zip.file(mdName, state.md);
+      let missing = 0;
+      for (const f of files) { try { zip.file(f.name, await imgBlob(f.im)); } catch { missing++; } }
+      const blob = await zip.generateAsync({ type: 'blob' });
+      await dl.save({ filename: base + '.zip', data: blob });
+      toast(missing ? `ดาวน์โหลดแล้ว (รูป ${missing} รูปโหลดไม่ได้)` : 'ดาวน์โหลดแล้ว');
+      markDone();
+    } catch (e) {
+      if (!(e && e.code === 'declined')) toast('ดาวน์โหลดไม่สำเร็จ ลองอีกครั้ง');
+    } finally { saveBtn.disabled = false; saveBtn.textContent = 'ดาวน์โหลด .zip'; }
+  }
+}
+
+/* ---------- menu: backup / restore / home screen ---------- */
+function openMenu() {
+  openSheet((s) => {
+    s.append(head('เมนู'),
+      menuItem('backup', 'สำรองโน้ตทั้งหมด', `ได้ไฟล์ .zip เก็บไว้ (${S.notes.length} โน้ต)`, backup),
+      menuItem('restore', 'นำเข้าโน้ตจากเหมย / กู้คืน', 'เลือกไฟล์ .zip ที่เหมยส่งมา หรือไฟล์สำรอง โน้ตซ้ำจะถูกข้าม', () => $('restoreInput').click()),
+      menuItem('home', 'เพิ่มไว้หน้าจอโฮม', 'เปิดได้เหมือนแอป', homeHelp),
+      h('div', { class: 'status', style: 'padding:4px 2px' }, S.mode === 'cloud' ? 'โน้ตเก็บในบัญชี Claude ของคุณ คนอื่นมองไม่เห็น' : 'โน้ตเก็บในเครื่องนี้ ถ้าล้างข้อมูลเบราว์เซอร์จะหาย ควรสำรองไว้'));
+  });
+}
+function homeHelp() {
+  openSheet((s) => {
+    s.append(head('เพิ่มไว้หน้าจอโฮม', openMenu),
+      h('div', { class: 'label' }, 'iPhone / iPad (Safari)'),
+      h('ol', { class: 'steps' }, h('li', null, 'เปิดหน้านี้ใน Safari'), h('li', null, 'แตะปุ่มแชร์ (สี่เหลี่ยมมีลูกศรชี้ขึ้น)'), h('li', null, 'เลือก “เพิ่มไปยังหน้าจอโฮม” แล้วแตะ “เพิ่ม”')),
+      h('div', { class: 'label' }, 'Android (Chrome)'),
+      h('ol', { class: 'steps' }, h('li', null, 'เปิดหน้านี้ใน Chrome'), h('li', null, 'แตะ ⋮ มุมขวาบน'), h('li', null, 'เลือก “ติดตั้งแอป” หรือ “เพิ่มลงในหน้าจอหลัก”')),
+      h('div', { class: 'note-box' }, 'เปิดจากไอคอนแล้วจะเต็มจอเหมือนแอป ไม่มีแถบเบราว์เซอร์ ใช้ได้แม้ไม่มีเน็ต'));
+  });
+}
+async function backup() {
+  const dl = saver;
+  if (!dl || !window.JSZip) { toast('ดาวน์โหลดไม่ได้ในหน้านี้'); return; }
+  if (!S.notes.length) { toast('ยังไม่มีโน้ตให้สำรอง'); return; }
+  closeSheet(); toast('กำลังรวมไฟล์สำรอง…');
+  try {
+    const zip = new JSZip(); const out = [];
+    for (const n of S.notes) {
+      const images = [];
+      for (const [i, im] of (n.images || []).entries()) {
+        const name = `images/${n.id}-${i + 1}.jpg`;
+        try { zip.file(name, await imgBlob(im)); images.push({ file: name, desc: im.desc || '' }); } catch { images.push({ file: null, desc: im.desc || '' }); }
+      }
+      out.push({ ...n, images });
+    }
+    zip.file('notes.json', JSON.stringify({ app: 'idea-notes', version: 1, exportedAt: new Date().toISOString(), meta: S.meta, notes: out }, null, 1));
+    const blob = await zip.generateAsync({ type: 'blob' });
+    await dl.save({ filename: `backup-${ymd(Date.now())}.zip`, data: blob });
+    toast('สำรองแล้ว');
+  } catch (e) { if (!(e && e.code === 'declined')) toast('สำรองไม่สำเร็จ ลองอีกครั้ง'); }
+}
+async function restore(file) {
+  closeSheet();
+  if (!window.JSZip) { toast('เปิดไฟล์ไม่ได้ตอนนี้'); return; }
+  try {
+    const zip = await JSZip.loadAsync(file);
+    const j = JSON.parse(await zip.file('notes.json').async('string'));
+    if (!j || !Array.isArray(j.notes)) throw new Error('bad');
+    const have = new Set(S.notes.map((n) => n.id)); let added = 0;
+    toast('กำลังกู้คืน…');
+    for (const raw of j.notes) {
+      if (!raw || !raw.id || have.has(raw.id)) continue;
+      const images = [];
+      for (const im of raw.images || []) {
+        if (!im.file || !zip.file(im.file)) continue;
+        const blob = await zip.file(im.file).async('blob');
+        images.push({ ...(await storeImage(new Blob([blob], { type: 'image/jpeg' }))), desc: String(im.desc || '') });
+      }
+      const text = String(raw.text || '');
+      await putNote({ id: String(raw.id), text, tags: tagsOf(text), links: (raw.links || []).filter((u) => typeof u === 'string' && isUrl(u)), images,
+        createdAt: Number(raw.createdAt) || Date.now(), updatedAt: Number(raw.updatedAt) || Date.now(), summarizedAt: Number(raw.summarizedAt) || 0 });
+      added++;
+    }
+    toast(added ? (j.from === 'partner' ? `นำเข้าโน้ตจากเหมย ${added} โน้ตแล้ว` : `กู้คืน ${added} โน้ตแล้ว`) : 'ไม่มีโน้ตใหม่ในไฟล์นี้');
+  } catch { toast('ไฟล์นี้ไม่ใช่ไฟล์สำรองของแอปนี้'); }
+}
+
+/* ---------- toast ---------- */
+let toastTimer = null;
+function toast(msg, action, fn) {
+  const el = h('div', { class: 'toast', role: 'status' }, h('span', null, msg),
+    action ? h('button', { onclick: () => { el.remove(); fn(); } }, action) : null);
+  document.querySelectorAll('.toast').forEach((t) => t.remove());
+  document.body.append(el); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.remove(), action ? 6000 : 2600);
+}
+
+/* ---------- wiring ---------- */
+$('noteText').addEventListener('input', autoGrow);
+$('noteText').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) saveNote(); });
+document.addEventListener('paste', (e) => {
+  const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
+  if (!files.length) return;
+  if (e.target.closest && e.target.closest('.sheet')) return;
+  e.preventDefault(); addImages(files);
+});
+$('imgBtn').addEventListener('click', () => $('fileInput').click());
+$('fileInput').addEventListener('change', (e) => { addImages([...e.target.files]); e.target.value = ''; });
+$('linkBtn').addEventListener('click', () => { $('linkRow').hidden = false; $('linkInput').focus(); });
+$('linkAdd').addEventListener('click', addLink);
+$('linkInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addLink(); } });
+$('saveBtn').addEventListener('click', saveNote);
+$('cancelEdit').addEventListener('click', resetComposer);
+$('sumBtn').addEventListener('click', () => { if (!S.notes.length) { toast('ยังไม่มีโน้ตให้สรุป'); return; } openSummarize(); });
+$('menuBtn').addEventListener('click', openMenu);
+$('restoreInput').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) restore(f); });
+
+function escRe(t) { return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+function renderTagRow() {
+  const box = $('tagChips'); if (!box) return;
+  const cur = tagsOf($('noteText').value);
+  const list = [...new Set([...cur, ...allTags()])].slice(0, 16);
+  box.replaceChildren(...(list.length ? list.map((t) => h('button', { class: 'chip', 'aria-pressed': String(cur.includes(t)), onclick: () => toggleTag(t) }, t))
+    : [h('span', { class: 'tag-hint' }, 'ยังไม่มีแท็ก พิมพ์ชื่อแล้วกดเพิ่มได้เลย')]));
+}
+function toggleTag(t) {
+  const ta = $('noteText'); let v = ta.value;
+  if (tagsOf(v).includes(t)) v = v.replace(new RegExp('(^|\\s)' + escRe(t) + '(?=\\s|$)', 'gu'), '$1').replace(/[ \t]{2,}/g, ' ').trim();
+  else v = v.trimEnd() + (v.trim() ? ' ' : '') + t;
+  ta.value = v; autoGrow(); renderTagRow();
+}
+function addTagFromInput() {
+  const raw = $('tagInput').value.trim().replace(/^#+/, '').replace(/[\s#.,!?;:()\[\]{}"'“”<>]+/gu, '_').replace(/^_+|_+$/g, '');
+  if (!raw) { $('tagInput').focus(); return; }
+  const t = '#' + raw; if (!tagsOf($('noteText').value).includes(t)) toggleTag(t);
+  $('tagInput').value = ''; renderTagRow();
+}
+$('tagBtn').addEventListener('click', () => {
+  const open = $('tagRow').hidden; $('tagRow').hidden = !open; $('tagBtn').setAttribute('aria-expanded', String(open));
+  if (open) { renderTagRow(); }
+});
+$('tagAdd').addEventListener('click', addTagFromInput);
+$('tagInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addTagFromInput(); } });
+$('noteText').addEventListener('input', () => { if (!$('tagRow').hidden) renderTagRow(); });
+
+// block pinch / double-tap zoom where the browser lets a page do so (iOS Safari gesture events, ctrl+wheel)
+['gesturestart', 'gesturechange', 'gestureend'].forEach((k) => document.addEventListener(k, (e) => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+document.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+
+const saver = {
+  async save({ filename, data }) {
+    const type = filename.endsWith('.csv') ? 'text/csv' : filename.endsWith('.zip') ? 'application/zip' : 'application/octet-stream';
+    const blob = data instanceof Blob ? new Blob([data], { type }) : new Blob([data], { type });
+    const file = new File([blob], filename, { type });
+    const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    if (mobile && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: filename }); return { status: 'saved' }; }
+      catch (e) { if (e && e.name === 'AbortError') throw { code: 'declined' }; }
+    }
+    const url = URL.createObjectURL(blob); const a = document.createElement('a');
+    a.href = url; a.download = filename; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    return { status: 'saved' };
+  }
+};
+if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {}); });
+
+initStore();
+})();
+</script>
