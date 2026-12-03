@@ -160,6 +160,11 @@ h1{font-family:var(--cute);font-weight:700;color:var(--accent-text);display:flex
 .tag-row{display:flex;flex-direction:column;gap:8px}
 .tag-row .chip{height:40px;padding:0 14px}
 .tag-hint{font-size:13px;color:var(--faint)}
+.upd{position:sticky;top:env(safe-area-inset-top,0px);z-index:15;display:flex;align-items:center;gap:10px;background:var(--accent-soft);color:var(--accent-text);border-radius:14px;padding:10px 12px;font-size:14px}
+.upd b{font-weight:600}
+.upd span{flex:1;min-width:0}
+.upd .btn{height:40px;padding:0 14px;font-size:14px}
+.upd .x-btn{width:40px;height:40px;color:var(--accent-text)}
 .sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 </style>
 
@@ -909,6 +914,42 @@ const saver = {
   }
 };
 if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {}); });
+
+/* ---------- version check: show a bar when a new version is out, and what changed after updating ---------- */
+const APP_VERSION = 3;
+const VER_URL = '../version.json';
+function updBar(kids) {
+  const old = document.getElementById('updBar'); if (old) old.remove();
+  const bar = h('div', { class: 'upd', id: 'updBar', role: 'status' }, ...kids);
+  $('app').prepend(bar); return bar;
+}
+async function checkVersion() {
+  try {
+    const r = await fetch(VER_URL + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const v = await r.json();
+    if (Number(v.version) > APP_VERSION && !document.getElementById('updBar')) {
+      updBar([h('span', null, h('b', null, 'มีเวอร์ชันใหม่'), v.notes ? ' · ' + v.notes : ''),
+        h('button', { class: 'btn btn-accent', onclick: applyUpdate }, 'อัปเดต')]);
+    }
+  } catch {}
+}
+async function applyUpdate() {
+  try { const regs = await navigator.serviceWorker?.getRegistrations?.() || []; await Promise.all(regs.map((r) => r.update().catch(() => {}))); } catch {}
+  try { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch {}
+  location.reload();
+}
+function showUpdated() {
+  let seen = 0; try { seen = Number(localStorage.getItem('idea-notes.seen-version')) || 0; } catch {}
+  try { localStorage.setItem('idea-notes.seen-version', String(APP_VERSION)); } catch {}
+  if (!seen || seen >= APP_VERSION) return;
+  fetch(VER_URL + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.json()).catch(() => ({})).then((v) => {
+    const bar = updBar([h('span', null, h('b', null, `อัปเดตแล้ว (เวอร์ชัน ${APP_VERSION})`), v && Number(v.version) === APP_VERSION && v.notes ? ' · ' + v.notes : ''),
+      h('button', { class: 'x-btn', 'aria-label': 'ปิด', onclick: () => bar.remove() }, svg('x'))]);
+  });
+}
+showUpdated();
+checkVersion();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkVersion(); });
 
 initStore();
 })();
