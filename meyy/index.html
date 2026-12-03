@@ -916,7 +916,7 @@ const saver = {
 if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {}); });
 
 /* ---------- version check: show a bar when a new version is out, and what changed after updating ---------- */
-const APP_VERSION = 3;
+const APP_VERSION = 4;
 const VER_URL = '../version.json';
 function updBar(kids) {
   const old = document.getElementById('updBar'); if (old) old.remove();
