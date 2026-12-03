@@ -152,6 +152,10 @@ h1{margin:0;font-size:24px;font-weight:600;text-wrap:balance}
 .upd span{flex:1;min-width:0}
 .upd .btn{height:40px;padding:0 14px;font-size:14px}
 .upd .x-btn{width:40px;height:40px;color:var(--accent-text)}
+/* no text selection, callout or magnifier on long-press, except where you type */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+img,svg,a{-webkit-user-drag:none;-webkit-touch-callout:none}
+input,textarea,.preview{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 </style>
 
@@ -953,7 +957,7 @@ const saver = {
 if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {}); });
 
 /* ---------- version check: show a bar when a new version is out, and what changed after updating ---------- */
-const APP_VERSION = 4;
+const APP_VERSION = 5;
 const VER_URL = 'version.json';
 function updBar(kids) {
   const old = document.getElementById('updBar'); if (old) old.remove();
