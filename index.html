@@ -612,7 +612,7 @@ function openSummarize() {
         h('div', { class: 'label' }, 'เลือกแบบไฟล์'),
         choice('list', 'รายการไอเดีย', 'ทุกโน้ตเรียงตามวัน ตามที่จดไว้ ลิงก์เป็น URL เต็ม รูปเป็นคำอธิบาย'),
         choice('brief', 'บรีฟสั่งงาน', 'หัวข้อตายตัว เป้าหมาย คลิป สไตล์ ขั้นตอน คำถามที่ค้าง พร้อมโน้ตทั้งหมด ให้ Claude Code เรียบเรียงต่อ'),
-        choice('lark', 'ตาราง Lark Base', 'โน้ตละ 1 แถว: วันที่ รายการ ประเภท ยอดเงิน ได้ไฟล์ .csv นำเข้า Lark Base ถ้ามีรูปจะได้ .zip ที่มีรูปตั้งชื่อตามเลขแถว'),
+        choice('lark', 'ตาราง Lark Base', 'โน้ตละ 1 แถว: วันที่ รายการ ประเภท ยอดเงิน ได้ .zip ที่มี .csv รูป และคำสั่งให้ Claude Code ใส่รูปเข้า Lark Base'),
         h('div', { class: 'label' }, 'เรื่อง'),
         h('div', { class: 'chips' }, chip('tag', 'all', 'ทุกเรื่อง'), tags.map((t) => chip('tag', t, t))),
         h('div', { class: 'label' }, 'ช่วงเวลา'),
@@ -728,9 +728,45 @@ function fallbackLark(picked) {
       'แถว': idx + 1, 'รูป': imgs.map((x) => x.name.replace('images/', '')).join(' '), _imgs: imgs };
   });
 }
+function larkClaudeReadme(base, rows, nPics) {
+  return `# งาน: เพิ่มแถวเข้า Lark Base พร้อมรูป
+
+ไฟล์นี้มาจากแอปจดไอเดียของหม่ำ (${base}) มี ${rows.length} แถว และรูป ${nPics} รูป
+
+## ไฟล์ในโฟลเดอร์นี้
+- \`rows.json\`: ข้อมูลทุกแถว ใช้ไฟล์นี้เป็นหลัก ช่อง \`รูป\` เป็นรายการ \`{ file, desc }\` โดย \`file\` คือ path ของรูปในโฟลเดอร์นี้
+- \`${base}.csv\`: ข้อมูลเดียวกันแบบตาราง (UTF-8 BOM) ไว้นำเข้าเองด้วยมือ
+- \`images/\`: รูปทั้งหมด ชื่อขึ้นต้นด้วยเลขแถว เช่น \`row03-1.jpg\` คือรูปแรกของแถวที่ 3
+
+## สิ่งที่ต้องทำ
+1. สร้าง 1 record ต่อ 1 แถวใน rows.json ในตาราง Lark Base ที่หม่ำบอก
+   - คอลัมน์: วันที่, รายการ, ประเภท (เงิน/งาน/อื่นๆ), ยอดเงิน (ตัวเลข), ผู้รับผิดชอบ, กำหนดส่ง, หมายเหตุ
+   - ถ้าตารางยังไม่มีคอลัมน์ไฟล์แนบ ให้สร้างคอลัมน์แบบ Attachment ชื่อ "ไฟล์รูป"
+2. ใส่รูปของแต่ละแถวลงในคอลัมน์ "ไฟล์รูป" ของ record นั้น (ห้ามสลับแถว ใช้เลขแถวในชื่อไฟล์ตรวจซ้ำ)
+3. รายงานกลับว่าเพิ่มกี่แถว ใส่รูปกี่รูป และแถวไหนมีปัญหา
+
+## วิธีใส่รูปผ่าน Lark Open API (โดเมน open.larksuite.com)
+1. ขอ tenant_access_token: \`POST /open-apis/auth/v3/tenant_access_token/internal\` ส่ง \`{ app_id, app_secret }\`
+   อ่านค่าจาก environment variable \`LARK_APP_ID\` และ \`LARK_APP_SECRET\` เท่านั้น ห้ามเขียนลงไฟล์ ห้าม commit
+2. อัปโหลดรูปทีละรูป: \`POST /open-apis/drive/v1/medias/upload_all\` แบบ multipart/form-data
+   ฟิลด์: \`file_name\`, \`parent_type=bitable_image\`, \`parent_node=<app_token ของ Base>\`, \`size\` (ไบต์), \`file\`
+   ได้ \`data.file_token\` กลับมา (ไฟล์ละไม่เกิน 20 MB)
+3. สร้าง record: \`POST /open-apis/bitable/v1/apps/{app_token}/tables/{table_id}/records\`
+   \`{ "fields": { "รายการ": "...", ..., "ไฟล์รูป": [{ "file_token": "..." }] } }\`
+   (หลายแถวใช้ \`records/batch_create\` ได้)
+4. ทดสอบกับแถวแรกก่อน แล้วค่อยทำที่เหลือ ถ้า parent_node หรือชื่อคอลัมน์ไม่ตรง ให้ดูคอลัมน์จริงด้วย \`GET .../tables/{table_id}/fields\`
+
+## ข้อมูลที่ต้องถามหม่ำถ้ายังไม่มี
+- ลิงก์ของตาราง Lark Base (เอา app_token กับ table_id จากลิงก์ \`/base/<app_token>?table=<table_id>\`)
+- ตั้งค่า LARK_APP_ID / LARK_APP_SECRET แล้วหรือยัง และเพิ่มแอปเข้า Base นี้แล้วหรือยัง
+
+## ข้อห้าม
+- ไฟล์นี้ รูป และข้อมูลเป็นของส่วนตัว ห้าม commit เข้า repo ใดๆ
+`;
+}
 const LARK_HOWTO = `วิธีใส่รูปใน Lark Base
 
-1. แตกไฟล์ .zip นี้ในคอม
+ถ้าใช้ Claude Code ให้ส่งไฟล์ .zip นี้ให้ Claude Code อ่าน README-for-claude-code.md ได้เลย\nถ้าจะทำเองด้วยมือ:\n\n1. แตกไฟล์ .zip นี้ในคอม
 2. ใน Lark Base กด นำเข้า (Import) แล้วเลือกไฟล์ .csv
 3. เพิ่มคอลัมน์ใหม่แบบ "ไฟล์แนบ" (Attachment) ชื่อ "ไฟล์รูป"
 4. ชื่อรูปขึ้นต้นด้วยเลขแถว เช่น row03-1.jpg = แถวที่ 3 (ดูคอลัมน์ "แถว" และ "รูป")
@@ -751,7 +787,7 @@ async function makeFile(picked) {
   const { files, map } = planImages(picked);
   const listMd = ideaListMd(picked, map, `ไอเดีย ${date}`);
   const lark = mode === 'lark';
-  const larkPics = lark && picked.some((n) => (n.images || []).length);
+  const larkPics = lark; // Lark export is always a .zip: .csv + rows.json + images + instructions for Claude Code
   const base = mode === 'brief' ? `brief-${date}` : lark ? `lark-${date}` : `ideas-${date}`;
   const mdName = mode === 'brief' ? 'brief.md' : lark ? base + '.csv' : 'ideas.md';
   const state = { md: mode === 'list' ? listMd : '', busy: mode !== 'list', note: '', rows: null };
@@ -827,14 +863,16 @@ async function makeFile(picked) {
     if (lark) {
       const pics = (state.rows || []).flatMap((r) => r._imgs || []);
       try {
-        if (!pics.length) { await dl.save({ filename: base + '.csv', data: '\uFEFF' + state.md }); toast('ดาวน์โหลดแล้ว นำเข้าใน Lark Base ได้เลย'); markDone(); return; }
         saveBtn.disabled = true; saveBtn.textContent = 'กำลังรวมไฟล์…';
         const zip = new JSZip(); zip.file(base + '.csv', '\uFEFF' + state.md);
         let missing = 0;
         for (const x of pics) { try { zip.file(x.name, await imgBlob(x.im)); } catch { missing++; } }
         zip.file('how-to-lark.txt', LARK_HOWTO);
+        zip.file('rows.json', JSON.stringify((state.rows || []).map((r) => { const o = {}; for (const k of LARK_COLS) if (k !== 'รูป') o[k] = r[k] === '' ? null : r[k];
+          o['รูป'] = (r._imgs || []).map((x) => ({ file: x.name, desc: x.im.desc || '' })); return o; }), null, 1));
+        zip.file('README-for-claude-code.md', larkClaudeReadme(base, state.rows || [], pics.length));
         await dl.save({ filename: base + '.zip', data: await zip.generateAsync({ type: 'blob' }) });
-        toast(missing ? `ดาวน์โหลดแล้ว (รูป ${missing} รูปโหลดไม่ได้)` : 'ดาวน์โหลดแล้ว แตกไฟล์ .zip แล้วนำเข้า .csv ใน Lark Base');
+        toast(missing ? `ดาวน์โหลดแล้ว (รูป ${missing} รูปโหลดไม่ได้)` : 'ดาวน์โหลดแล้ว ส่งไฟล์ .zip นี้ให้ Claude Code ได้เลย');
         markDone();
       } catch (e) { if (!(e && e.code === 'declined')) toast('ดาวน์โหลดไม่สำเร็จ ลองอีกครั้ง'); }
       finally { saveBtn.disabled = false; saveBtn.textContent = larkPics ? 'ดาวน์โหลด .zip' : 'ดาวน์โหลด .csv'; }
