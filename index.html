@@ -612,7 +612,7 @@ function openSummarize() {
         h('div', { class: 'label' }, 'เลือกแบบไฟล์'),
         choice('list', 'รายการไอเดีย', 'ทุกโน้ตเรียงตามวัน ตามที่จดไว้ ลิงก์เป็น URL เต็ม รูปเป็นคำอธิบาย'),
         choice('brief', 'บรีฟสั่งงาน', 'หัวข้อตายตัว เป้าหมาย คลิป สไตล์ ขั้นตอน คำถามที่ค้าง พร้อมโน้ตทั้งหมด ให้ Claude Code เรียบเรียงต่อ'),
-        choice('lark', 'ตาราง Lark Base', 'โน้ตละ 1 แถว: วันที่ รายการ ประเภท ยอดเงิน ได้ไฟล์ .csv นำเข้า Lark Base (ให้ Claude Code แยกละเอียดต่อได้)'),
+        choice('lark', 'ตาราง Lark Base', 'โน้ตละ 1 แถว: วันที่ รายการ ประเภท ยอดเงิน ได้ไฟล์ .csv นำเข้า Lark Base ถ้ามีรูปจะได้ .zip ที่มีรูปตั้งชื่อตามเลขแถว'),
         h('div', { class: 'label' }, 'เรื่อง'),
         h('div', { class: 'chips' }, chip('tag', 'all', 'ทุกเรื่อง'), tags.map((t) => chip('tag', t, t))),
         h('div', { class: 'label' }, 'ช่วงเวลา'),
@@ -687,7 +687,7 @@ function fallbackBrief(listMd, picked) {
 }
 
 /* ---------- Lark Base table ---------- */
-const LARK_COLS = ['วันที่', 'รายการ', 'ประเภท', 'ยอดเงิน', 'ผู้รับผิดชอบ', 'กำหนดส่ง', 'หมายเหตุ'];
+const LARK_COLS = ['แถว', 'วันที่', 'รายการ', 'ประเภท', 'ยอดเงิน', 'ผู้รับผิดชอบ', 'กำหนดส่ง', 'หมายเหตุ', 'รูป'];
 function larkPrompt(listMd) {
   return `แปลงโน้ตด้านล่างเป็นแถวในตาราง เพื่อนำเข้า Lark Base
 ตอบเป็น JSON อย่างเดียว รูปแบบ: {"rows":[{"วันที่":"YYYY-MM-DD","รายการ":"","ประเภท":"เงิน|งาน|อื่นๆ","ยอดเงิน":null,"ผู้รับผิดชอบ":"","กำหนดส่ง":"","หมายเหตุ":""}]}
@@ -717,14 +717,25 @@ function cleanLarkRow(r) {
     'กำหนดส่ง': isoDate(r['กำหนดส่ง']), 'หมายเหตุ': String(r['หมายเหตุ'] || '').trim() };
 }
 function fallbackLark(picked) {
-  return picked.map((n) => {
+  return picked.map((n, idx) => {
+    const row = String(idx + 1).padStart(2, '0');
+    const imgs = (n.images || []).map((im, k) => ({ im, name: `images/row${row}-${k + 1}.jpg` }));
     const tags = n.tags || []; const money = tags.includes('#เงิน');
     const text = (n.text || '').replace(TAG_RE, '').replace(/\s+/g, ' ').trim();
     const m = money ? text.match(/(\d[\d,]*(?:\.\d+)?)/) : null;
     return { 'วันที่': ymd(n.createdAt), 'รายการ': text || '(ไม่มีข้อความ)', 'ประเภท': money ? 'เงิน' : tags.includes('#งาน') ? 'งาน' : 'อื่นๆ',
-      'ยอดเงิน': m ? Number(m[1].replace(/,/g, '')) : '', 'ผู้รับผิดชอบ': '', 'กำหนดส่ง': '', 'หมายเหตุ': (n.links || []).join(' ') };
+      'ยอดเงิน': m ? Number(m[1].replace(/,/g, '')) : '', 'ผู้รับผิดชอบ': '', 'กำหนดส่ง': '', 'หมายเหตุ': [...imgs.map((x) => x.im.desc).filter(Boolean).map((d) => 'รูป: ' + d), ...(n.links || [])].join(' · '),
+      'แถว': idx + 1, 'รูป': imgs.map((x) => x.name.replace('images/', '')).join(' '), _imgs: imgs };
   });
 }
+const LARK_HOWTO = `วิธีใส่รูปใน Lark Base
+
+1. แตกไฟล์ .zip นี้ในคอม
+2. ใน Lark Base กด นำเข้า (Import) แล้วเลือกไฟล์ .csv
+3. เพิ่มคอลัมน์ใหม่แบบ "ไฟล์แนบ" (Attachment) ชื่อ "ไฟล์รูป"
+4. ชื่อรูปขึ้นต้นด้วยเลขแถว เช่น row03-1.jpg = แถวที่ 3 (ดูคอลัมน์ "แถว" และ "รูป")
+5. ลากรูปจากโฟลเดอร์ images ไปวางในช่อง "ไฟล์รูป" ของแถวนั้น
+`;
 function toDelimited(rows, sep) {
   const cell = (v, k) => {
     let t = v == null ? '' : String(v);
@@ -740,6 +751,7 @@ async function makeFile(picked) {
   const { files, map } = planImages(picked);
   const listMd = ideaListMd(picked, map, `ไอเดีย ${date}`);
   const lark = mode === 'lark';
+  const larkPics = lark && picked.some((n) => (n.images || []).length);
   const base = mode === 'brief' ? `brief-${date}` : lark ? `lark-${date}` : `ideas-${date}`;
   const mdName = mode === 'brief' ? 'brief.md' : lark ? base + '.csv' : 'ideas.md';
   const state = { md: mode === 'list' ? listMd : '', busy: mode !== 'list', note: '', rows: null };
@@ -748,16 +760,16 @@ async function makeFile(picked) {
     pre = h('pre', { class: 'preview', tabindex: '0', 'aria-label': 'ตัวอย่างไฟล์ ' + mdName });
     statusEl = h('span', null);
     copyBtn = h('button', { class: 'btn btn-line', onclick: () => doCopy() }, 'คัดลอก');
-    saveBtn = h('button', { class: 'btn btn-dark', onclick: () => doSave() }, lark ? 'ดาวน์โหลด .csv' : 'ดาวน์โหลด .zip');
+    saveBtn = h('button', { class: 'btn btn-dark', onclick: () => doSave() }, lark && !larkPics ? 'ดาวน์โหลด .csv' : 'ดาวน์โหลด .zip');
     s.append(head('ไฟล์พร้อมแล้ว', () => { if (ctrl) ctrl.abort(); openSummarize(); }),
-      h('div', { class: 'file-ok' }, svg('ok'), h('div', { style: 'min-width:0' }, h('b', null, lark ? base + '.csv' : base + '.zip'), statusEl)),
+      h('div', { class: 'file-ok' }, svg('ok'), h('div', { style: 'min-width:0' }, h('b', null, lark && !larkPics ? base + '.csv' : base + '.zip'), statusEl)),
       h('div', { class: 'label' }, 'ตัวอย่างใน ' + mdName), pre, h('div', { class: 'two' }, copyBtn, saveBtn));
   }, true);
   const paint = () => {
     pre.textContent = state.md || 'Claude กำลังเรียบเรียง…';
     const kind = mode === 'brief' ? 'แบบบรีฟสั่งงาน' : lark ? `ตาราง Lark ${state.rows ? state.rows.length + ' แถว' : ''}` : 'แบบรายการไอเดีย';
     const tag = SUM.tag === 'all' ? 'ทุกเรื่อง' : 'เฉพาะ ' + SUM.tag;
-    statusEl.textContent = state.busy ? 'Claude กำลังเรียบเรียง… (ใช้เวลาสักครู่)' : `${kind} · ${tag} · ${picked.length} โน้ต${files.length && !lark ? ` · รูป ${files.length}` : ''}${state.note ? ' · ' + state.note : ''}`;
+    statusEl.textContent = state.busy ? 'Claude กำลังเรียบเรียง… (ใช้เวลาสักครู่)' : `${kind} · ${tag} · ${picked.length} โน้ต${files.length ? ` · รูป ${files.length}` : ''}${state.note ? ' · ' + state.note : ''}`;
     saveBtn.disabled = copyBtn.disabled = state.busy;
   };
   paint();
@@ -813,8 +825,19 @@ async function makeFile(picked) {
     const dl = saver;
     if (!dl || !window.JSZip) { toast('ดาวน์โหลดไม่ได้ในหน้านี้ ใช้ปุ่มคัดลอกแทน'); return; }
     if (lark) {
-      try { await dl.save({ filename: base + '.csv', data: '\uFEFF' + state.md }); toast('ดาวน์โหลดแล้ว นำเข้าใน Lark Base ได้เลย'); markDone(); }
-      catch (e) { if (!(e && e.code === 'declined')) toast('ดาวน์โหลดไม่สำเร็จ ลองอีกครั้ง'); }
+      const pics = (state.rows || []).flatMap((r) => r._imgs || []);
+      try {
+        if (!pics.length) { await dl.save({ filename: base + '.csv', data: '\uFEFF' + state.md }); toast('ดาวน์โหลดแล้ว นำเข้าใน Lark Base ได้เลย'); markDone(); return; }
+        saveBtn.disabled = true; saveBtn.textContent = 'กำลังรวมไฟล์…';
+        const zip = new JSZip(); zip.file(base + '.csv', '\uFEFF' + state.md);
+        let missing = 0;
+        for (const x of pics) { try { zip.file(x.name, await imgBlob(x.im)); } catch { missing++; } }
+        zip.file('how-to-lark.txt', LARK_HOWTO);
+        await dl.save({ filename: base + '.zip', data: await zip.generateAsync({ type: 'blob' }) });
+        toast(missing ? `ดาวน์โหลดแล้ว (รูป ${missing} รูปโหลดไม่ได้)` : 'ดาวน์โหลดแล้ว แตกไฟล์ .zip แล้วนำเข้า .csv ใน Lark Base');
+        markDone();
+      } catch (e) { if (!(e && e.code === 'declined')) toast('ดาวน์โหลดไม่สำเร็จ ลองอีกครั้ง'); }
+      finally { saveBtn.disabled = false; saveBtn.textContent = larkPics ? 'ดาวน์โหลด .zip' : 'ดาวน์โหลด .csv'; }
       return;
     }
     saveBtn.disabled = true; saveBtn.textContent = 'กำลังรวมไฟล์…';
